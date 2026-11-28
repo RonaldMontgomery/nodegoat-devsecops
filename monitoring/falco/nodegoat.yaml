@@ -1,0 +1,14 @@
+# Falco drop-in configuration for the NodeGoat EC2 host (installed to
+# /etc/falco/config.d/ by scripts/host-falco.sh). JSON events go to a file that
+# the CloudWatch agent ships to the /nodegoat/falco log group.
+json_output: true
+json_include_output_property: true
+json_include_tags_property: true
+
+file_output:
+  enabled: true
+  keep_alive: false
+  filename: /var/log/falco/events.json
+
+stdout_output:
+  enabled: true

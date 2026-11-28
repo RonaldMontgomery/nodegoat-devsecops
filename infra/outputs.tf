@@ -17,3 +17,8 @@ output "deploy_document" {
   description = "SSM document the pipeline sends."
   value       = aws_ssm_document.deploy.name
 }
+
+output "falco_log_group" {
+  description = "CloudWatch Logs group with Falco's JSON events."
+  value       = aws_cloudwatch_log_group.falco.name
+}
