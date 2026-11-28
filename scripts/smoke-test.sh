@@ -389,6 +389,55 @@ node -e '
 ' > "$TMP/a6.txt" || finding "A6: $(cat "$TMP/a6.txt")"
 [[ " ${findings[*]:-} " == *" A6:"* ]] || echo "ok - A6 SSN, DOB and bank details are encrypted at rest and shown to the owner"
 
+# Database hardening (T5): MongoDB must refuse unauthenticated clients, the app's account
+# must be limited to the nodegoat database, and server-side JavaScript ($where, the A1
+# injection vector) must be disabled, so the database itself refuses that class of attack.
+node -e '
+  const { MongoClient } = require("mongodb");
+  const UNAUTHORIZED = 13;
+  (async () => {
+    const problems = [];
+    const appUri = new URL(process.env.MONGODB_URI);
+    const anonUri = new URL(appUri.toString());
+    anonUri.username = ""; anonUri.password = "";
+    const opts = { serverSelectionTimeoutMS: 5000 };
+
+    const anon = await MongoClient.connect(anonUri.toString(), opts);
+    try {
+      await anon.db("nodegoat").collection("users").findOne({});
+      problems.push("an unauthenticated client can read nodegoat.users");
+    } catch (e) {
+      if (e.code !== UNAUTHORIZED) problems.push("anonymous read failed unexpectedly: " + e.message);
+    }
+    await anon.close();
+
+    const app = await MongoClient.connect(appUri.toString(), opts);
+    try {
+      await app.db("admin").command({ listDatabases: 1 });
+      problems.push("the app account can list every database");
+    } catch (e) {
+      if (e.code !== UNAUTHORIZED) problems.push("listDatabases failed unexpectedly: " + e.message);
+    }
+    try {
+      await app.db("admin").command({ createUser: "smoke-probe", pwd: "probe", roles: [] });
+      problems.push("the app account can create database users");
+    } catch (e) {
+      if (e.code !== UNAUTHORIZED) problems.push("createUser failed unexpectedly: " + e.message);
+    }
+    try {
+      await app.db().collection("users").find({ $where: "true" }).toArray();
+      problems.push("server-side JavaScript ($where) is enabled");
+    } catch (e) {
+      if (e.code === UNAUTHORIZED) problems.push("$where probe was not authorised: " + e.message);
+    }
+    await app.close();
+
+    if (problems.length) { console.log(problems.join("; ")); process.exit(1); }
+  })().catch(e => { console.log(e.message); process.exit(1); });
+' > "$TMP/db.txt" 2>&1 || finding "DB: $(cat "$TMP/db.txt")"
+[[ " ${findings[*]:-} " == *" DB:"* ]] \
+  || echo "ok - DB MongoDB refuses anonymous clients, the app account is limited to nodegoat, server-side JavaScript is off"
+
 # ReDoS: the bank routing check /([0-9]+)+\#/ backtracks exponentially on a long run of
 # digits without the '#', freezing the single Node.js thread. Runs last: on vulnerable
 # code it leaves the server busy.
