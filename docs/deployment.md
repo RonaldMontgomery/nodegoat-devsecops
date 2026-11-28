@@ -46,6 +46,10 @@ flowchart LR
 | Deploy role "publishes to ECR and invokes SSM" | Deploy role only sends one SSM document to one instance; publishing uses `GITHUB_TOKEN` to GHCR | Narrower role. |
 | `$10` budget alert | `$20` monthly budget with alerts (the limit for this account) | Matches the account's existing course budget; EX-02 is sized against it. Alerts do not cap spending, so the host is stopped when idle. |
 
+## Runtime monitoring
+
+Falco on the host, alerts in CloudWatch Logs, and a deploy precondition that Falco is running: see [runtime-monitoring.md](runtime-monitoring.md).
+
 ## Secrets (created once in CloudShell; values never leave AWS)
 
 | Secret | Used as |

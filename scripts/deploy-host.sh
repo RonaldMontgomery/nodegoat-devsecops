@@ -21,6 +21,14 @@ APP_DIR="/opt/nodegoat"
 RUN_DIR="/run/nodegoat" # tmpfs: secrets are never written to the disk
 APP_GID=65532           # the app containers run as 65532:65532
 
+echo "== Runtime monitoring"
+# Requirement SR-10: do not run the app on a host whose runtime detection is down.
+if ! systemctl is-active --quiet falco-modern-bpf.service; then
+  echo "Falco is not running on this host; refusing to deploy (run the nodegoat-falco-setup document)" >&2
+  exit 1
+fi
+echo "Falco active"
+
 echo "== Verifying the signature of ${REF}"
 cosign verify "$REF" --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" > /dev/null
 echo "Signature verified: signed by container-security.yml on main"

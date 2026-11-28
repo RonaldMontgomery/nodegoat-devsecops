@@ -1,0 +1,21 @@
+# NodeGoat-specific Falco rules (installed to /etc/falco/rules.d/). Falco's
+# default ruleset stays loaded; "Terminal shell in container" is the planned
+# demonstration (midterm: shell-in-container event in a disposable container).
+
+# The app image (Chainguard node) contains no shell or other tools: the only
+# program the web container should ever start is node. Anything else means
+# command execution inside the app container (for example, an RCE payload).
+- rule: Unexpected process in NodeGoat app container
+  desc: >
+    A process other than node started in a container whose name begins with
+    nodegoat-web. The production image ships only node, so this indicates command
+    execution through an application flaw or a manual exec.
+  condition: >
+    spawned_process and container and container.name startswith "nodegoat-web"
+    and not proc.name = node
+  output: >
+    Unexpected process in NodeGoat app container
+    (process=%proc.name command=%proc.cmdline parent=%proc.pname user=%user.name
+    container_id=%container.id container_name=%container.name image=%container.image.repository)
+  priority: CRITICAL
+  tags: [nodegoat, container, mitre_execution, T7]
