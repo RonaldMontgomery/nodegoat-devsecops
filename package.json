@@ -27,7 +27,7 @@
     "lint": "eslint .",
     "db:seed": "cross-env NODE_ENV=test node artifacts/db-reset.js",
     "precommit": "npm run lint",
-    "docker-mongo": "docker run -p 127.0.0.1:27017:27017 --name mongo mongo:8.0",
+    "docker-mongo": "docker run -p 127.0.0.1:27017:27017 --name mongo mongo:8.0@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01",
     "start-infra": "docker-compose up",
     "stop-infra": "docker-compose down"
   },

@@ -31,8 +31,10 @@ updates:
     cooldown:
       default-days: 7
 
-  # Keep the pinned MongoDB digest in docker-compose.yml current (CI, k8s and the
-  # Trivy report use the same digest; update them together).
+  # Proposes MongoDB updates in docker-compose.yml only. scripts/check-image-pins.sh
+  # (IaC Policy, a required check) fails the PR until CI, the container test, k8s,
+  # the EX-01 scan and package.json use the same digest, so the new image is tested
+  # and scanned before it can be deployed.
   - package-ecosystem: "docker-compose"
     directory: "/"
     schedule:
