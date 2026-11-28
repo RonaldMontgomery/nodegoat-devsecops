@@ -1,3 +1,4 @@
+/* global db, print -- mongosh globals: this file runs inside mongosh, not Node.js */
 // Runs once, when MongoDB initialises an empty data directory (official image's
 // /docker-entrypoint-initdb.d). Creates the application's own account, limited to
 // readWrite on the application database (threat T5: least privilege).
