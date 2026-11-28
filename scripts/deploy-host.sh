@@ -49,10 +49,22 @@ install -d -m 0750 -g "$APP_GID" "$RUN_DIR/cert"
 session_secret="$(secret nodegoat/session-secret)"
 crypto_key="$(secret nodegoat/crypto-key)"
 tls="$(secret nodegoat/tls)"
-printf 'SESSION_SECRET=%s\nCRYPTO_KEY=%s\n' "$session_secret" "$crypto_key" > "$RUN_DIR/app.env"
+mongo="$(secret nodegoat/mongo)"
+if ! jq -e '[.root_username, .root_password, .app_username, .app_password]
+            | all(type == "string" and length > 0)' <<< "$mongo" > /dev/null; then
+  echo "nodegoat/mongo must hold root_username, root_password, app_username, app_password" >&2
+  exit 1
+fi
+{
+  printf 'SESSION_SECRET=%s\nCRYPTO_KEY=%s\n' "$session_secret" "$crypto_key"
+  jq -r '"MONGO_ROOT_USERNAME=\(.root_username)",
+         "MONGO_ROOT_PASSWORD=\(.root_password)",
+         "MONGO_APP_USERNAME=\(.app_username)",
+         "MONGO_APP_PASSWORD=\(.app_password)"' <<< "$mongo"
+} > "$RUN_DIR/app.env"
 jq -r .key <<< "$tls" > "$RUN_DIR/cert/tls.key"
 jq -r .cert <<< "$tls" > "$RUN_DIR/cert/tls.crt"
-unset session_secret crypto_key tls
+unset session_secret crypto_key tls mongo
 chgrp "$APP_GID" "$RUN_DIR/cert/tls.key" "$RUN_DIR/cert/tls.crt"
 chmod 0440 "$RUN_DIR/cert/tls.key" "$RUN_DIR/cert/tls.crt"
 echo "Secrets written to ${RUN_DIR} (tmpfs)"

@@ -207,6 +207,8 @@ resource "aws_ssm_document" "deploy" {
           "install -d -m 0755 /opt/nodegoat",
           "echo '${base64encode(file("${path.module}/../docker-compose.yml"))}' | base64 -d > /opt/nodegoat/docker-compose.yml",
           "echo '${base64encode(file("${path.module}/../scripts/deploy-host.sh"))}' | base64 -d > /opt/nodegoat/deploy-host.sh",
+          "install -d -m 0755 /opt/nodegoat/mongo-init",
+          "echo '${base64encode(file("${path.module}/../mongo-init/create-app-user.js"))}' | base64 -d > /opt/nodegoat/mongo-init/create-app-user.js",
           "bash /opt/nodegoat/deploy-host.sh '{{ digest }}'",
         ]
       }

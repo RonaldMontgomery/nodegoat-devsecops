@@ -14,13 +14,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
-    # Disposable MongoDB so the built image can be started and tested, not only scanned.
-    services:
-      mongo:
-        image: mongo:8.0@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01
-        ports:
-          - 127.0.0.1:27017:27017
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,6 +35,11 @@ jobs:
             echo "ok - ${image} is signed by Chainguard's release workflow"
           done
 
+      # Disposable MongoDB so the built image can be started and tested, not only scanned
+      # (authentication on, least-privilege app account, no server-side JavaScript).
+      - name: Start MongoDB
+        run: scripts/ci-mongo.sh
+
       - name: Build hardened container image
         run: docker build -t nodegoat:${{ github.sha }} .
 
@@ -56,7 +54,7 @@ jobs:
           bash scripts/dev-cert.sh "$tls" > /dev/null
           secret() { node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("hex"))'; }
           docker run --rm --network host \
-            -e MONGODB_URI=mongodb://127.0.0.1:27017/nodegoat \
+            -e MONGODB_URI="$MONGODB_URI" \
             -e SESSION_SECRET="$(secret)" -e CRYPTO_KEY="$(secret)" \
             nodegoat:${{ github.sha }} artifacts/db-reset.js > /dev/null
           docker run -d --name app --network host \
@@ -64,7 +62,7 @@ jobs:
             --cap-drop ALL --security-opt no-new-privileges \
             -v "$tls:/run/secrets/tls:ro" \
             -e TLS_KEY_FILE=/run/secrets/tls/tls.key -e TLS_CERT_FILE=/run/secrets/tls/tls.crt \
-            -e MONGODB_URI=mongodb://127.0.0.1:27017/nodegoat \
+            -e MONGODB_URI="$MONGODB_URI" \
             -e SESSION_SECRET="$(secret)" -e CRYPTO_KEY="$(secret)" \
             nodegoat:${{ github.sha }}
           for _ in $(seq 1 30); do

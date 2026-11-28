@@ -3,6 +3,8 @@
 # - the app port binds to localhost only (reach EC2 through an SSM tunnel)
 # - non-root, read-only root filesystem, all capabilities dropped, no-new-privileges
 # - CPU/memory limits; secrets come from the git-ignored .env file
+# - MongoDB requires authentication; the app uses its own account limited to readWrite
+#   on nodegoat (created by mongo-init/ on first start); server-side JavaScript is off
 #
 # - HTTPS only: the TLS key/certificate are mounted read-only from artifacts/cert
 #
@@ -17,14 +19,24 @@ services:
     image: mongo:8.0@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01
     # Cap the WiredTiger cache so mongod stays inside the 512M memory limit
     # (by default it sizes the cache from the host's RAM, not the container's).
-    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25"]
+    # --noscripting: no server-side JavaScript ($where, mapReduce), the A1 injection vector.
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25", "--noscripting"]
+    environment:
+      # Authentication is enabled because a root user is defined; it applies when MongoDB
+      # initialises an empty data volume (see mongo-auth-data below).
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?set MONGO_ROOT_USERNAME in .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}
+      MONGO_INITDB_DATABASE: nodegoat
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME:?set MONGO_APP_USERNAME in .env}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set MONGO_APP_PASSWORD in .env}
     user: "999:999"
     expose:
       - "27017"
     networks:
       - backend
     volumes:
-      - mongo-data:/data/db
+      - mongo-auth-data:/data/db
+      - ./mongo-init:/docker-entrypoint-initdb.d:ro
     read_only: true
     tmpfs:
       - /tmp
@@ -49,7 +61,7 @@ services:
     image: nodegoat:local
     command: ["artifacts/db-reset.js"]
     environment: &app-env
-      MONGODB_URI: mongodb://mongo:27017/nodegoat
+      MONGODB_URI: mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@mongo:27017/nodegoat
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
       CRYPTO_KEY: ${CRYPTO_KEY:?set CRYPTO_KEY in .env}
     depends_on:
@@ -101,4 +113,7 @@ networks:
     internal: true
 
 volumes:
-  mongo-data: {}
+  # Named for the authenticated setup: MongoDB enables authentication and runs mongo-init/
+  # only when it initialises an empty volume, so the earlier unauthenticated volume
+  # (mongo-data) is not reused.
+  mongo-auth-data: {}

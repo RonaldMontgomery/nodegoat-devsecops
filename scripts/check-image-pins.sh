@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 files=(
   docker-compose.yml
   k8s/mongo.yaml
-  .github/workflows/ci.yml
+  scripts/ci-mongo.sh
   .github/workflows/container-security.yml
   package.json
 )

@@ -26,8 +26,13 @@ spec:
           imagePullPolicy: IfNotPresent
           args: ["artifacts/db-reset.js"]
           env:
+            # Contains the app account's credentials:
+            # mongodb://nodegoat_app:<hex>@mongo.nodegoat.svc.cluster.local:27017/nodegoat
             - name: MONGODB_URI
-              value: mongodb://mongo.nodegoat.svc.cluster.local:27017/nodegoat
+              valueFrom:
+                secretKeyRef:
+                  name: nodegoat-secrets
+                  key: MONGODB_URI
             - name: SESSION_SECRET
               valueFrom:
                 secretKeyRef:

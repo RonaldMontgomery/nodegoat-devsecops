@@ -1,5 +1,11 @@
 # Disposable in-cluster MongoDB with synthetic seed data only (emptyDir storage).
 # ClusterIP service: reachable only from inside the cluster.
+# Authentication on (root user from the nodegoat-mongo Secret), the app account created
+# by mongo-init/create-app-user.js (ConfigMap mongo-init), server-side JavaScript off:
+#   kubectl -n nodegoat create configmap mongo-init --from-file=mongo-init/
+#   kubectl -n nodegoat create secret generic nodegoat-mongo \
+#     --from-literal=root-username=root --from-literal=root-password=<hex> \
+#     --from-literal=app-username=nodegoat_app --from-literal=app-password=<hex>
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -28,7 +34,30 @@ spec:
           image: mongo:8.0@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01
           imagePullPolicy: IfNotPresent
           # Cap the WiredTiger cache so mongod stays inside the 512Mi memory limit.
-          args: ["--wiredTigerCacheSizeGB", "0.25"]
+          args: ["--wiredTigerCacheSizeGB", "0.25", "--noscripting"]
+          env:
+            - name: MONGO_INITDB_DATABASE
+              value: nodegoat
+            - name: MONGO_INITDB_ROOT_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: nodegoat-mongo
+                  key: root-username
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: nodegoat-mongo
+                  key: root-password
+            - name: MONGO_APP_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: nodegoat-mongo
+                  key: app-username
+            - name: MONGO_APP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: nodegoat-mongo
+                  key: app-password
           ports:
             - name: mongo
               containerPort: 27017
@@ -52,6 +81,9 @@ spec:
               mountPath: /data/configdb
             - name: tmp
               mountPath: /tmp
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
       volumes:
         - name: data
           emptyDir: {}
@@ -59,6 +91,9 @@ spec:
           emptyDir: {}
         - name: tmp
           emptyDir: {}
+        - name: init
+          configMap:
+            name: mongo-init
 ---
 apiVersion: v1
 kind: Service
