@@ -45,7 +45,7 @@ jobs:
           name: sbom
           path: sbom.json
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
 
       # Midterm standard: block every severity, including UNKNOWN and unfixed findings.
       - name: Scan dependencies for vulnerabilities at every severity
