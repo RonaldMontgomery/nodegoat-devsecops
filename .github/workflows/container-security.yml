@@ -304,6 +304,16 @@ jobs:
           subject-digest: ${{ steps.image.outputs.digest }}
           push-to-registry: true
 
+      # SBOM of exactly what was published (OS and Node packages in the image, by digest),
+      # signed as an in-toto attestation on that digest with the same keyless identity.
+      - name: Generate image SBOM (CycloneDX)
+        run: |
+          trivy image --format cyclonedx --output "${RUNNER_TEMP}/sbom.cdx.json" "$IMAGE_REF"
+          echo "SBOM components: $(jq '.components | length' "${RUNNER_TEMP}/sbom.cdx.json")"
+
+      - name: Attest SBOM
+        run: cosign attest --yes --type cyclonedx --predicate "${RUNNER_TEMP}/sbom.cdx.json" "$IMAGE_REF"
+
   verify:
     name: Verify Provenance and Signature
     needs: publish-sign
@@ -342,6 +352,131 @@ jobs:
           cosign verify "${IMAGE_REF}" \
             --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/container-security.yml@refs/heads/main" \
             --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
+
+      - name: Verify SBOM attestation
+        run: |
+          cosign verify-attestation "${IMAGE_REF}" --type cyclonedx \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/container-security.yml@refs/heads/main" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" > /dev/null
+          echo "SBOM attestation verified for ${IMAGE_REF}"
+
+  # Durable release evidence (threat T8, rubric: SBOM and provenance artifacts). Workflow
+  # artifacts expire; a GitHub Release does not. Everything attached is re-verified here
+  # first, and the SBOM is extracted from its signed attestation, not regenerated.
+  release-evidence:
+    name: Release Evidence
+    needs: [publish-sign, verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: write
+      packages: read
+      attestations: read
+
+    env:
+      IMAGE_REF: ${{ needs.publish-sign.outputs.image-repo }}@${{ needs.publish-sign.outputs.digest }}
+      DIGEST: ${{ needs.publish-sign.outputs.digest }}
+      GH_TOKEN: ${{ github.token }}
+      IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/container-security.yml@refs/heads/main
+      ISSUER: https://token.actions.githubusercontent.com
+
+    steps:
+      - name: Log in to GitHub Container Registry
+        shell: bash
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" |
+            docker login ghcr.io \
+              -u "${{ github.actor }}" \
+              --password-stdin
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+
+      - name: Install Trivy (checksum verified)
+        shell: bash
+        env:
+          TRIVY_VERSION: 0.74.0
+          TRIVY_SHA256: 2ae6fe3ee734b7fdf11335663e18c75ea12dccc76062f09f164a3b0f8be4371a
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 5 \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" \
+            --output "${RUNNER_TEMP}/trivy.tar.gz"
+          echo "${TRIVY_SHA256}  ${RUNNER_TEMP}/trivy.tar.gz" | sha256sum --check --strict
+          mkdir -p "${RUNNER_TEMP}/trivy-bin"
+          tar -xzf "${RUNNER_TEMP}/trivy.tar.gz" -C "${RUNNER_TEMP}/trivy-bin" trivy
+          echo "${RUNNER_TEMP}/trivy-bin" >> "$GITHUB_PATH"
+
+      - name: Collect verified evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence && cd evidence
+
+          # Signature (verified; the certificate and Rekor entry are printed as JSON)
+          cosign verify "$IMAGE_REF" --certificate-identity "$IDENTITY" \
+            --certificate-oidc-issuer "$ISSUER" > cosign-signature-verification.json
+
+          # SBOM: verify the attestation, keep the signed envelope, extract the predicate
+          cosign verify-attestation "$IMAGE_REF" --type cyclonedx \
+            --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" \
+            > sbom-attestation.json
+          head -n 1 sbom-attestation.json | jq -r '(.payload // .dsseEnvelope.payload)' | base64 -d \
+            | jq '.predicate' > sbom.cdx.json
+          jq -e '.bomFormat == "CycloneDX" and (.components | length) > 0' sbom.cdx.json > /dev/null
+
+          # SLSA build provenance (verified, then the Sigstore bundle downloaded)
+          gh attestation verify "oci://${IMAGE_REF}" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/container-security.yml" \
+            --format json > provenance-verification.json
+          gh attestation download "oci://${IMAGE_REF}" --repo "$GITHUB_REPOSITORY"
+          mv sha256:*.jsonl provenance.sigstore.jsonl
+
+          # Vulnerability scan of the SBOM at every severity (same gate as publishing)
+          trivy sbom --scanners vuln --exit-code 1 sbom.cdx.json | tee vulnerability-scan.txt
+          trivy sbom --scanners vuln --format json --output vulnerability-scan.json sbom.cdx.json
+
+          jq -n --arg image "$IMAGE_REF" --arg digest "$DIGEST" --arg commit "$GITHUB_SHA" \
+            --arg run "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            --arg identity "$IDENTITY" \
+            --argjson components "$(jq '.components | length' sbom.cdx.json)" \
+            '{image: $image, digest: $digest, commit: $commit, workflow_run: $run,
+              signer_identity: $identity, sbom_components: $components}' > release.json
+          ls -l
+
+      - name: Publish GitHub Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="release-${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          components="$(jq -r '.sbom_components' evidence/release.json)"
+          cat > notes.md <<NOTES
+          Signed, scanned and verified image published from \`${GITHUB_SHA}\` by [workflow run ${GITHUB_RUN_ID}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}).
+
+          **Image:** \`${IMAGE_REF}\`
+
+          | Evidence | File |
+          |---|---|
+          | Image SBOM (CycloneDX, ${components} components), extracted from its signed attestation | \`sbom.cdx.json\`, \`sbom-attestation.json\` |
+          | SLSA build provenance (Sigstore bundle) and its verification | \`provenance.sigstore.jsonl\`, \`provenance-verification.json\` |
+          | Cosign signature verification (certificate, Rekor entry) | \`cosign-signature-verification.json\` |
+          | Vulnerability scan of the SBOM, every severity | \`vulnerability-scan.txt\`, \`vulnerability-scan.json\` |
+          | Summary | \`release.json\` |
+
+          Verify independently:
+          \`\`\`
+          cosign verify ${IMAGE_REF} --certificate-identity ${IDENTITY} --certificate-oidc-issuer ${ISSUER}
+          cosign verify-attestation ${IMAGE_REF} --type cyclonedx --certificate-identity ${IDENTITY} --certificate-oidc-issuer ${ISSUER}
+          gh attestation verify oci://${IMAGE_REF} --repo ${GITHUB_REPOSITORY}
+          \`\`\`
+          NOTES
+          sed -i 's/^          //' notes.md
+          gh release create "$tag" evidence/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Signed release ${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT} (${GITHUB_SHA::7})" \
+            --notes-file notes.md --latest
+          echo "### Release evidence: [${tag}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${tag})" >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     name: Deploy to EC2
