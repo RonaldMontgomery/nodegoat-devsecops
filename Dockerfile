@@ -10,7 +10,7 @@
 # same scans, signature check and container test as any other change.
 
 # Stage 1: install production dependencies (the -dev variant has npm and a shell).
-FROM cgr.dev/chainguard/node:latest-dev@sha256:6b4750c1dcc90d5d7f56fa7c3b0dcb4cc46702f2764ae388c0e7d2ccf8f56f02 AS deps
+FROM cgr.dev/chainguard/node:latest-dev@sha256:7393e94262396c74c4101cb1578f666b1f76884f48082ab59beb5e171271af5c AS deps
 
 WORKDIR /app
 
@@ -21,7 +21,7 @@ RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
 
 # Stage 2: minimal runtime image (no shell, no package manager; entrypoint is node)
-FROM cgr.dev/chainguard/node:latest@sha256:74b28494d25c04046835cf2ebb354c992129f9c73a633f051090889d14e0b6f6 AS runtime
+FROM cgr.dev/chainguard/node:latest@sha256:86d7c621851bf0589807dcb060aea8295987464efd378cefd46e44f1f3b6ce73 AS runtime
 
 WORKDIR /app
 
