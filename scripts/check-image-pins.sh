@@ -19,8 +19,9 @@ files=(
 status=0
 refs=()
 for f in "${files[@]}"; do
-  # Image references only: skip connection strings such as mongodb://mongo:27017.
-  found="$(grep -oP '(?<!//)\bmongo:[^"\s]+' "$f" || true)"
+  # Image references only: skip connection strings (mongodb://mongo:27017,
+  # mongodb://user:password@mongo:27017), where "mongo" is a host name.
+  found="$(grep -oP '(?<![/@])\bmongo:[^"\s]+' "$f" || true)"
   if [[ -z "$found" ]]; then
     echo "::error file=$f::no MongoDB image reference found (expected one)"
     status=1

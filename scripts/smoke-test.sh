@@ -412,9 +412,12 @@ node -e '
     await anon.close();
 
     const app = await MongoClient.connect(appUri.toString(), opts);
+    // MongoDB answers listDatabases for any authenticated user, but lists only the
+    // databases that user has privileges on; the app must see nodegoat and nothing else.
     try {
-      await app.db("admin").command({ listDatabases: 1 });
-      problems.push("the app account can list every database");
+      const { databases } = await app.db("admin").command({ listDatabases: 1, nameOnly: true });
+      const others = databases.map(d => d.name).filter(n => n !== "nodegoat");
+      if (others.length) problems.push("the app account can see other databases: " + others.join(", "));
     } catch (e) {
       if (e.code !== UNAUTHORIZED) problems.push("listDatabases failed unexpectedly: " + e.message);
     }
