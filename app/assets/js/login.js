@@ -1,7 +1,7 @@
-/* global $ */
 "use strict";
 
 // Warn when cookies are disabled (login needs the session cookie).
+// Kept in a file (not inline) so the CSP can forbid inline scripts; no jQuery.
 const areCookiesEnabled = () => {
     const cookieEnabled = navigator.cookieEnabled;
 
@@ -17,18 +17,24 @@ const areCookiesEnabled = () => {
         if (!document.cookie) return false;
 
         document.cookie = "testcookie=; expires=" + new Date(0).toUTCString();
-
     }
 
     return true;
 };
 
-$(document).ready(() => {
-    if (!areCookiesEnabled()) {
-        $("#page-wrapper").prepend(
-            "<div class=\"row\"><div class=\"col-lg-12\"><div class=\"alert alert-danger\">" +
-            "Cookies are not enabled on your browser. " +
-            "Please enable cookies in your browser preferences to continue.</div></div></div>"
-        );
-    }
+document.addEventListener("DOMContentLoaded", () => {
+    const wrapper = document.getElementById("page-wrapper");
+    if (areCookiesEnabled() || !wrapper) return;
+
+    const row = document.createElement("div");
+    row.className = "row";
+    const col = document.createElement("div");
+    col.className = "col-lg-12";
+    const alert = document.createElement("div");
+    alert.className = "alert alert-danger";
+    alert.textContent = "Cookies are not enabled on your browser. " +
+        "Please enable cookies in your browser preferences to continue.";
+    col.appendChild(alert);
+    row.appendChild(col);
+    wrapper.prepend(row);
 });

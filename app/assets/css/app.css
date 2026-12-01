@@ -16,3 +16,19 @@
 .dropdown-menu .logout-form .logout-link {
     padding: 3px 20px;
 }
+
+/* In the dark side menu, match the other links (color: inherit made it near-invisible). */
+.side-nav .logout-form .logout-link {
+    color: #999999;
+}
+
+.side-nav .logout-form .logout-link:hover,
+.side-nav .logout-form .logout-link:focus {
+    color: #ffffff;
+    background-color: #000000;
+}
+
+#portfolio-chart svg {
+    display: block;
+    max-width: 100%;
+}
