@@ -44,7 +44,7 @@ Dependabot opened PRs on the first push, including `mongodb` 2.x → 7.8.0. That
 
 ## Known gaps
 
-- `app/assets/vendor/` (jQuery 1.10.2 and other minified libraries) is excluded from Semgrep, and Trivy doesn't detect vendored browser libraries. These need replacing with npm-managed versions so SCA can see them.
+- `app/assets/vendor/` held jQuery 1.10.2, Bootstrap 3.0.0 JS, bootstrap-tour, Morris and Raphael, invisible to Trivy. **Resolved:** all vendored JavaScript removed (first-party `ui.js` and an SVG chart instead) and retire.js added to the SCA workflow; only vendored CSS/fonts remain.
 - The `semgrep/semgrep` and `hadolint/hadolint` container images are referenced by tag, not digest, as in my-app. Pinning them by digest is planned.
 - MongoDB has no authentication yet. The midterm plan calls for a scoped DB account.
 - DAST (authenticated ZAP + BOLA tests) and Falco runtime detection are Lab 9/11 work.

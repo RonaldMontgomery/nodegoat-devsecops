@@ -50,3 +50,9 @@ jobs:
       # Midterm standard: block every severity, including UNKNOWN and unfixed findings.
       - name: Scan dependencies for vulnerabilities at every severity
         run: trivy fs --scanners vuln --include-dev-deps --exit-code 1 .
+      # Trivy finds packages through package.json/package-lock.json, so JavaScript
+      # libraries copied into the repository as files (app/assets/) are invisible to it.
+      # retire.js recognises them by content and version signatures. Pinned version;
+      # npm checks the tarball's integrity hash from the registry. Exits 13 on any finding.
+      - name: Scan browser JavaScript for known-vulnerable libraries (retire.js)
+        run: npx --yes retire@5.7.0 --path app/assets --verbose

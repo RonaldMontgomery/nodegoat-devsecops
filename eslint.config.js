@@ -28,8 +28,10 @@ const browserGlobals = {
     document: "readonly",
     navigator: "readonly",
     location: "readonly",
-    console: "readonly"
-    // $, Morris and Tour are declared in each file with /* global ... */
+    console: "readonly",
+    setTimeout: "readonly",
+    clearTimeout: "readonly"
+    // No third-party browser libraries remain (jQuery, Morris, Tour were removed).
 };
 
 const rules = {

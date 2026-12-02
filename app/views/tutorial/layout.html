@@ -15,7 +15,6 @@
     <!-- Add custom CSS here -->
     <link href="../vendor/theme/sb-admin.css" rel="stylesheet">
     <link rel="stylesheet" href="../vendor/theme/font-awesome/css/font-awesome.min.css">
-    <!--[if lt IE 9]><script src="../vendor/html5shiv.js"><![endif]-->
 </head>
 
 <body>
@@ -89,8 +88,8 @@
     </div>
     <!-- /#wrapper -->
 
-    <script src="../vendor/jquery.min.js"></script>
-    <script src="../vendor/bootstrap/bootstrap.js"></script>
+    <!-- Navbar toggle and accordions (replaces jQuery + Bootstrap JS) -->
+    <script src="/js/ui.js"></script>
     <!-- Load environmental scripts such as live reload -->
     {% for script in environmentalScripts %}
     {{script}}

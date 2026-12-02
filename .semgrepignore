@@ -5,7 +5,7 @@ node_modules/
 # Custom-rule fixtures contain intentional violations; `semgrep --test .semgrep/` exercises them.
 .semgrep/
 
-# Vendored, minified third-party browser libraries (jQuery 1.10.2, Bootstrap, etc.).
-# Not first-party code. Known gap: Trivy does not detect vendored JS either.
-# Tracked in docs/draft-pipeline-review.md for replacement via npm.
+# Vendored third-party CSS and fonts (Bootstrap 3 CSS, sb-admin theme, Font Awesome).
+# All vendored JavaScript was removed; retire.js (SCA workflow) checks app/assets/
+# for known-vulnerable browser libraries, which Trivy cannot see.
 app/assets/vendor/

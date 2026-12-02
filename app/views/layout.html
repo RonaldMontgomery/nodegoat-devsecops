@@ -16,8 +16,6 @@
     <link href="/vendor/theme/sb-admin.css" rel="stylesheet">
     <link href="/css/app.css" rel="stylesheet">
     <link rel="stylesheet" href="/vendor/theme/font-awesome/css/font-awesome.min.css">
-    <link rel="stylesheet" href="/vendor/bootstrap/bootstrap-tour.css">
-    <!--[if lt IE 9]><script src="/vendor/html5shiv.js"><![endif]-->
 </head>
 
 <body>
@@ -114,19 +112,10 @@
     </div>
     <!-- /#wrapper -->
 
-    <!-- Bootstrap core JavaScript -->
-    <script src="/vendor/jquery.min.js"></script>
-    <script src="/vendor/bootstrap/bootstrap.js"></script>
-    <script src="/vendor/bootstrap/bootstrap-tour.js"></script>
-
-    <!-- Page Specific Plugins -->
-    <script src="/vendor/chart/raphael-min.js"></script>
-    <script src="/vendor/chart/morris-0.4.3.min.js"></script>
-
-    <script src="/js/chart/chart-data-morris.js"></script>
-
-    <!-- tour steps related js -->
-    <script src="/js/tour/redirects-steps.js"></script>
+    <!-- First-party scripts only (no jQuery, no Bootstrap JS, no eval): menus and the
+         dashboard chart. Bootstrap's CSS still provides the styling. -->
+    <script src="/js/ui.js"></script>
+    <script src="/js/chart/portfolio-chart.js"></script>
 
     <!-- Load environmental scripts such as live reload -->
     {% for script in environmentalScripts %}

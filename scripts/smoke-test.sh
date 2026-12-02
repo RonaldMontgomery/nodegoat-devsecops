@@ -482,6 +482,28 @@ for page in /tutorial /tutorial/a1 /tutorial/a2 /tutorial/a3 /tutorial/a4 /tutor
 done
 echo "ok - all tutorial pages, /signup and /research render (200)"
 
+# --- Browser JavaScript is first-party and CSP-compatible -------------------------
+# The dashboard chart is drawn by /js/chart/portfolio-chart.js (no eval); the old
+# vendored jQuery, Bootstrap JS, bootstrap-tour, Morris and Raphael are gone.
+login user1 User1_123 /dashboard
+expect_page /dashboard 'id="portfolio-chart"'
+for asset in /js/ui.js /js/chart/portfolio-chart.js /js/login.js; do
+  out="$(req "${BASE}${asset}")"
+  [ "${out%% *}" = "200" ] || fail "GET ${asset} returned ${out}"
+  if grep -qE 'new Function|eval\(' "$BODY"; then fail "${asset} uses eval, which the CSP blocks"; fi
+done
+for asset in /vendor/jquery.min.js /vendor/bootstrap/bootstrap.js /vendor/chart/raphael-min.js; do
+  out="$(req "${BASE}${asset}")"
+  [ "${out%% *}" = "404" ] || fail "${asset} is still served (${out})"
+done
+for page in /dashboard /tutorial/a1; do
+  req "${BASE}${page}" > /dev/null
+  if grep -qE 'jquery|bootstrap\.js|bootstrap-tour|raphael|morris' "$BODY"; then
+    fail "${page} still references a removed library"
+  fi
+done
+echo "ok - browser scripts are first-party, eval-free and served; removed libraries are gone (404)"
+
 # Driver errors must not be hiding in the log behind a 200 response.
 if grep -qE "TypeError|MongoServerError|MongoError|UnhandledPromiseRejection" "$TMP/nodegoat.log"; then
   fail "driver or runtime error in application log"
