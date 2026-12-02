@@ -4,8 +4,11 @@ import rego.v1
 
 import data.k8s
 
+app_image := "ghcr.io/ronaldmontgomery/nodegoat-devsecops@sha256:660e6eac2d4844238bdd11f0b9aab2dbffb0e58a9876d727bba20f022067994b"
+
 good_container := {
 	"name": "app",
+	"image": app_image,
 	"securityContext": {"allowPrivilegeEscalation": false, "capabilities": {"drop": ["ALL"]}},
 	"resources": {"limits": {"cpu": "500m", "memory": "256Mi"}},
 }
@@ -42,4 +45,24 @@ test_host_network_denied if {
 
 test_nodeport_denied if {
 	count(k8s.deny) == 1 with input as {"kind": "Service", "metadata": {"name": "app"}, "spec": {"type": "NodePort"}}
+}
+
+test_pinned_mongo_allowed if {
+	c := object.union(good_container, {"image": "mongo:8.0@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01"})
+	count(k8s.deny) == 0 with input as deployment(c, {})
+}
+
+test_tag_only_image_denied if {
+	c := object.union(good_container, {"image": "ghcr.io/ronaldmontgomery/nodegoat-devsecops:latest"})
+	count(k8s.deny) == 1 with input as deployment(c, {})
+}
+
+test_unapproved_registry_denied if {
+	c := object.union(good_container, {"image": "docker.io/library/nginx@sha256:660e6eac2d4844238bdd11f0b9aab2dbffb0e58a9876d727bba20f022067994b"})
+	count(k8s.deny) == 1 with input as deployment(c, {})
+}
+
+test_local_image_denied if {
+	c := object.union(good_container, {"image": "nodegoat:local"})
+	count(k8s.deny) == 1 with input as deployment(c, {})
 }

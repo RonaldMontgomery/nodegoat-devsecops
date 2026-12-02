@@ -1,0 +1,18 @@
+# Admission test: must be REJECTED by Restricted Pod Security (namespace nodegoat).
+# kubectl apply -f k8s/tests/privileged-pod.yaml   (expected: "violates PodSecurity")
+# Not part of the deployment. CI (iac-policy.yml) also asserts Conftest rejects it.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: test-privileged
+  namespace: nodegoat
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/ronaldmontgomery/nodegoat-devsecops@sha256:660e6eac2d4844238bdd11f0b9aab2dbffb0e58a9876d727bba20f022067994b
+      securityContext:
+        privileged: true
+      resources:
+        limits:
+          cpu: "100m"
+          memory: "64Mi"

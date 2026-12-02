@@ -1,0 +1,27 @@
+# Admission test: Restricted-compliant and digest-pinned, but from a repository that is
+# not approved. Must be REJECTED by Kyverno require-approved-images-by-digest.
+# CI (iac-policy.yml) also asserts Conftest rejects it.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: test-unapproved-registry
+  namespace: nodegoat
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: app
+      image: docker.io/library/busybox@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          cpu: "100m"
+          memory: "64Mi"

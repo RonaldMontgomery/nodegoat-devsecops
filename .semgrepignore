@@ -2,6 +2,10 @@
 node_modules/
 .git/
 
+# Kubernetes admission-test pods are intentionally noncompliant (see
+# docs/kubernetes.md); CI asserts Conftest rejects each one.
+k8s/tests/
+
 # Custom-rule fixtures contain intentional violations; `semgrep --test .semgrep/` exercises them.
 .semgrep/
 
