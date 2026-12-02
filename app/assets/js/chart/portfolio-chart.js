@@ -1,7 +1,7 @@
 // Dashboard "Portfolio Performance Statistics": an area chart drawn as plain SVG.
-// Replaces Morris.js + Raphael, which needed eval (new Function) and so could not run
+// Replaces Morris.js + Raphael, which generated code at runtime and so could not run
 // under the Content Security Policy (script-src 'self'). Builds DOM nodes only; no
-// innerHTML, no eval, no external code.
+// innerHTML, no runtime code generation, no external code.
 "use strict";
 
 (() => {
