@@ -13,7 +13,8 @@ demonstrates that the cluster itself refuses unsafe workloads, and that Falco wa
 | Admission (built in) | Restricted Pod Security, pinned v1.34 | `k8s/namespace.yaml` | privileged, root, added capabilities, host paths and namespaces, no seccomp |
 | Admission (webhook) | Kyverno `require-resource-limits` | `k8s/policy.yaml` | containers without CPU and memory limits |
 | Admission (webhook) | Kyverno `require-approved-images-by-digest` | `k8s/policy.yaml` | images that are not `ghcr.io/ronaldmontgomery/nodegoat-devsecops@sha256:…` or `mongo:<version>@sha256:…` |
-| Supply chain (manual) | `cosign verify` of the digest before applying | step 4 below | unsigned or wrongly signed images |
+| Admission (webhook) | Kyverno `verify-nodegoat-image-signature` | `k8s/policy.yaml` | images from our repository without a Sigstore signature from `container-security.yml` on `main` |
+| Supply chain (manual) | `cosign verify` of the digest before applying | step 4 below | the same, checked by hand before deploying |
 | Runtime | Falco (modern eBPF) with the NodeGoat rule | `monitoring/falco/kind-values.yaml` | detects shells and unexpected processes in the app pods |
 
 The Conftest image rule and the Kyverno image policy enforce the same regular expression, so a
@@ -25,10 +26,11 @@ admission. The repository already ran Kyverno since Lab 8 (`require-resource-lim
 admission controllers on one cluster would add no control, only overlap. OPA/Rego is still the
 CI layer (Conftest), so both engines from the plan are used, each where it already ran.
 
-**Known gap.** Kyverno checks *where* an image comes from and that it is pinned. It does not
-verify the Sigstore signature at admission. Kyverno can (`verifyImages`), but it calls the public
-Sigstore services from inside the cluster, which this local demo does not rely on. The signature
-is verified by hand in step 4, and automatically on the EC2 host by `deploy-host.sh`.
+**Signatures at admission.** `verify-nodegoat-image-signature` makes Kyverno check the keyless
+Sigstore signature of every image from our repository, with the same signer identity the EC2
+host and CI use. Kyverno contacts GHCR and the public Sigstore services (Rekor, TUF) from inside
+the cluster, so the laptop needs internet access. The SLSA provenance is verified in CI and on
+the EC2 host, not at admission.
 
 ## Runbook (Windows PowerShell)
 
@@ -98,7 +100,7 @@ Both must print `exit: 0` **[evidence]**. If a later release replaces 209.1, cha
 
 ```powershell
 kubectl apply -f k8s/namespace.yaml -f k8s/policy.yaml
-kubectl get clusterpolicy          # [evidence] both READY True
+kubectl get clusterpolicy          # [evidence] all three READY True
 
 # Random values: a helper that uses the OS cryptographic generator.
 function New-Hex([int]$Bytes = 32) {
@@ -166,10 +168,57 @@ kubectl apply -f k8s/tests/unapproved-registry-pod.yaml
 kubectl apply -f k8s/deployment-invalid.yaml
 #    expected: denied by require-resource-limits and require-approved-images-by-digest
 
+# e) Kyverno: our repository, pinned by digest, but NOT signed by the release workflow.
+#    `cosign tree` lists the artifacts stored next to the image (signature, SBOM and
+#    provenance attestations). Each has its own digest in our repository and none is signed,
+#    so it passes the registry/digest policy and must fail the signature policy.
+cosign tree $Image
+$Unsigned = "ghcr.io/ronaldmontgomery/nodegoat-devsecops@<one sha256:... digest listed by cosign tree>"
+@"
+apiVersion: v1
+kind: Pod
+metadata:
+  name: test-unsigned
+  namespace: nodegoat
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: app
+      image: $Unsigned
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          cpu: "100m"
+          memory: "64Mi"
+"@ | kubectl apply --dry-run=server -f -
+#    expected: denied by verify-nodegoat-image-signature (no matching signatures)
+
 kubectl -n nodegoat get pods       # [evidence] still only mongo and nodegoat (and the finished seed job)
 ```
 
 Kyverno denies the Deployment in (d) because it auto-generates Deployment/Job rules from Pod rules.
+`--dry-run=server` in (e) runs full admission without creating anything.
+
+The signed app pods in step 6 are themselves the positive test for the signature policy: they
+were admitted only after Kyverno verified the signature. Show it:
+
+```powershell
+kubectl get policyreport -n nodegoat -o wide     # [evidence] verify-nodegoat-image-signature: pass
+```
+
+**If the signed app pods are rejected** with "no signatures found" or a bundle error: this
+Kyverno version cannot read the signature format cosign v3 writes. Record the error
+**[evidence]**, change `failureAction: Enforce` to `Audit` in the third policy, re-apply, and
+note it as a known limitation (signatures stay verified by hand in step 4, in CI and on EC2).
 
 Optional, to show the CI layer catches the same files before any cluster sees them
 (needs `conftest` on PATH): `conftest test --policy policy/k8s --namespace k8s k8s/tests/tag-only-pod.yaml`.
@@ -226,7 +275,7 @@ Nothing in this runbook costs money or touches AWS.
 
 - [ ] Node version v1.34.x; Kyverno and Falco chart versions recorded
 - [ ] `cosign verify` and `verify-attestation` exit 0 for the pinned digest
-- [ ] Both ClusterPolicies Ready
+- [ ] All three ClusterPolicies Ready
 - [ ] Pods running with the expected image digests; dashboard screenshot
-- [ ] Rejection text for 7a (PSA), 7b, 7c (Kyverno image policy), 7d (both Kyverno policies)
+- [ ] Rejection text for 7a (PSA), 7b, 7c (Kyverno image policy), 7d (both Kyverno policies), 7e (signature policy); policy report showing the signature check passed for the app
 - [ ] Falco "Terminal shell in container" event, or the documented kernel limitation

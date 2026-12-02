@@ -57,3 +57,38 @@ spec:
                   - key: "{{ regex_match('^(ghcr\\.io/ronaldmontgomery/nodegoat-devsecops|mongo:[0-9][0-9.]*)@sha256:[a-f0-9]{64}$', '{{ element.image }}') }}"
                     operator: Equals
                     value: false
+---
+# Signature verification at admission (closes the gap in docs/kubernetes.md): an image from
+# our repository is admitted only if it carries a keyless Sigstore signature from the
+# release workflow on main, the same identity the EC2 host and CI verify. Kyverno calls
+# the public Sigstore services (Rekor, TUF) and GHCR from inside the cluster.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verify-nodegoat-image-signature
+spec:
+  background: false
+  webhookTimeoutSeconds: 30
+  rules:
+    - name: signed-by-release-workflow-on-main
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - nodegoat
+      verifyImages:
+        - imageReferences:
+            - "ghcr.io/ronaldmontgomery/nodegoat-devsecops*"
+          failureAction: Enforce
+          mutateDigest: false
+          verifyDigest: true
+          required: true
+          attestors:
+            - entries:
+                - keyless:
+                    subject: "https://github.com/RonaldMontgomery/nodegoat-devsecops/.github/workflows/container-security.yml@refs/heads/main"
+                    issuer: "https://token.actions.githubusercontent.com"
+                    rekor:
+                      url: https://rekor.sigstore.dev
