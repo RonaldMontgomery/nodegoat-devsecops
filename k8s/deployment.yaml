@@ -22,7 +22,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: nodegoat
-          image: nodegoat:local
+          # Signed release-209.1 (verify with cosign before applying; see docs/kubernetes.md)
+          image: ghcr.io/ronaldmontgomery/nodegoat-devsecops@sha256:660e6eac2d4844238bdd11f0b9aab2dbffb0e58a9876d727bba20f022067994b
           imagePullPolicy: IfNotPresent
           ports:
             - name: https

@@ -1,0 +1,27 @@
+# Helm values for Falco on the local kind cluster (Lab 8 tooling) (namespace falco).
+# Falco needs host-level privileges; they stay in the falco namespace, which is labelled
+# privileged, while the app namespace (nodegoat) stays Restricted.
+driver:
+  kind: modern_ebpf
+tty: true
+falco:
+  json_output: true
+  json_include_output_property: true
+# Same NodeGoat rule as on EC2 (monitoring/falco/nodegoat_rules.yaml), adapted to
+# Kubernetes container names (the pod's container is named "nodegoat").
+customRules:
+  nodegoat_rules.yaml: |-
+    - rule: Unexpected process in NodeGoat app container
+      desc: >
+        A process other than node started in the NodeGoat app container. The image
+        ships only node, so this means command execution in the app.
+      condition: >
+        spawned_process and container and k8s.ns.name = "nodegoat"
+        and container.name = "nodegoat" and not proc.name = node
+      output: >
+        Unexpected process in NodeGoat app container (process=%proc.name
+        command=%proc.cmdline parent=%proc.pname user=%user.name
+        container_id=%container.id pod=%k8s.pod.name namespace=%k8s.ns.name
+        image=%container.image.repository)
+      priority: CRITICAL
+      tags: [nodegoat, container, mitre_execution, T7]

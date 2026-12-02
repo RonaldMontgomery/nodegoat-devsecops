@@ -25,3 +25,35 @@ spec:
                   limits:
                     cpu: "?*"
                     memory: "?*"
+---
+# Midterm plan "Local admission": images must come from the approved repositories and be
+# referenced by digest (no tags), so a re-pointed tag can never reach the cluster (T3).
+# Same rule as Conftest's approved_image in policy/k8s/k8s.rego, which checks it in CI.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-approved-images-by-digest
+spec:
+  background: true
+  rules:
+    - name: approved-registry-and-digest
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - nodegoat
+      validate:
+        failureAction: Enforce
+        message: >-
+          Images must be ghcr.io/ronaldmontgomery/nodegoat-devsecops or mongo, referenced
+          by @sha256 digest (tags are not allowed).
+        foreach:
+          - list: "request.object.spec.[containers, initContainers, ephemeralContainers][]"
+            deny:
+              conditions:
+                all:
+                  - key: "{{ regex_match('^(ghcr\\.io/ronaldmontgomery/nodegoat-devsecops|mongo:[0-9][0-9.]*)@sha256:[a-f0-9]{64}$', '{{ element.image }}') }}"
+                    operator: Equals
+                    value: false
