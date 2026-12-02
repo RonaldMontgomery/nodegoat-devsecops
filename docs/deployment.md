@@ -59,12 +59,12 @@ Falco on the host, alerts in CloudWatch Logs, and a deploy precondition that Fal
 | `nodegoat/tls` | `{"key": ..., "cert": ...}`, self-signed for `localhost` (reached through the SSM tunnel) |
 | `nodegoat/mongo` | `{"root_username", "root_password", "app_username", "app_password"}`. Root is for administration only; the app connects as `app_username`, limited to readWrite on `nodegoat`. Hex passwords (they go into a connection string). |
 
-## Provision (CloudShell, as an administrator)
+## Provision (CloudShell, as the IAM administrator user, not root)
 
 ```bash
 git clone https://github.com/RonaldMontgomery/nodegoat-devsecops.git
 cd nodegoat-devsecops/infra
-terraform init
+terraform init -backend-config=backend.hcl   # state in the evidence bucket (S3 locking)
 terraform apply   # cosign v3.1.4 SHA-256 is pinned in variables.tf
 terraform output
 ```
