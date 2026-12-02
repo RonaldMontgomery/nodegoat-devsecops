@@ -1,5 +1,6 @@
-# Intentionally noncompliant copy of k8s/deployment.yaml with the resources block removed.
-# Kyverno (k8s/policy.yaml) and Conftest (policy/k8s) must both reject it.
+# Intentionally noncompliant copy of k8s/deployment.yaml: no resources block and an
+# unpinned local image (nodegoat:local). Kyverno (both policies in k8s/policy.yaml) and
+# Conftest (policy/k8s) must reject it.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

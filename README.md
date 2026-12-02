@@ -138,30 +138,13 @@ As in Lab 7, CI never runs `apply` or `destroy`. Provisioning is a manual, local
 Manifests for the local kind cluster, in `k8s/`:
 
 - `namespace.yaml`: Restricted Pod Security (enforce, audit, warn), pinned to v1.34.
-- `deployment.yaml`, `seed-job.yaml`, `mongo.yaml`: non-root, seccomp `RuntimeDefault`, `allowPrivilegeEscalation: false`, drop ALL, read-only root filesystem, CPU/memory limits, no service-account token, ClusterIP services only.
-- `policy.yaml`: Kyverno `require-resource-limits` from my-app, scoped to `nodegoat`. `deployment-invalid.yaml` is the known-bad case.
-- `policy/k8s/k8s.rego`: the same rules checked in CI before anything reaches a cluster (6 tests). CI also asserts the invalid manifest is rejected.
+- `deployment.yaml`, `seed-job.yaml`, `mongo.yaml`: non-root, seccomp `RuntimeDefault`, `allowPrivilegeEscalation: false`, drop ALL, read-only root filesystem, CPU/memory limits, no service-account token, ClusterIP services only. Images are pinned by digest (the signed release-209.1 image and MongoDB 8.0).
+- `policy.yaml`: Kyverno `require-resource-limits` (from my-app) and `require-approved-images-by-digest`, scoped to `nodegoat`.
+- `deployment-invalid.yaml` and `tests/`: known-bad manifests (no limits, privileged, tag-only image, unapproved registry). CI asserts Conftest rejects each one; the cluster rejects them at admission.
+- `policy/k8s/k8s.rego`: the same rules checked in CI before anything reaches a cluster, including the image rule (10 tests).
+- `monitoring/falco/kind-values.yaml`: Falco for the cluster, in its own privileged namespace.
 
-Local runbook (kind + Kyverno already installed, as in Lab 8):
-
-```bash
-docker build -t nodegoat:local .
-kind load docker-image nodegoat:local --name lab8
-kubectl apply -f k8s/namespace.yaml
-kubectl -n nodegoat create secret generic nodegoat-secrets \
-  --from-literal=SESSION_SECRET="$(openssl rand -hex 32)" \
-  --from-literal=CRYPTO_KEY="$(openssl rand -hex 32)"
-scripts/dev-cert.sh   # throwaway self-signed certificate in artifacts/cert (git-ignored)
-kubectl -n nodegoat create secret tls nodegoat-tls \
-  --cert=artifacts/cert/tls.crt --key=artifacts/cert/tls.key
-kubectl apply -f k8s/policy.yaml -f k8s/mongo.yaml
-kubectl -n nodegoat rollout status deploy/mongo
-kubectl apply -f k8s/seed-job.yaml && kubectl -n nodegoat wait --for=condition=complete job/nodegoat-seed --timeout=120s
-kubectl apply -f k8s/deployment.yaml
-kubectl -n nodegoat port-forward svc/nodegoat 4000:4000   # https://localhost:4000
-# Negative test: Kyverno should reject this
-kubectl apply -f k8s/deployment-invalid.yaml
-```
+Windows runbook (cluster, Kyverno, cosign check, secrets, deploy, rejection tests, Falco): [docs/kubernetes.md](docs/kubernetes.md).
 
 ---
 

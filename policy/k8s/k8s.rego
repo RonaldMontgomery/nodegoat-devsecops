@@ -1,5 +1,6 @@
 # Midterm gate 4 / Lab 8: workload rules checked in CI before anything reaches the cluster.
-# Complements in-cluster enforcement (Restricted Pod Security + Kyverno).
+# Complements in-cluster enforcement (Restricted Pod Security + Kyverno). The image rule
+# mirrors the Kyverno policy require-approved-images-by-digest (k8s/policy.yaml).
 # Run: conftest test --policy policy/k8s --namespace k8s k8s/
 package k8s
 
@@ -62,4 +63,23 @@ deny contains msg if {
 	input.kind == "Service"
 	input.spec.type in {"NodePort", "LoadBalancer"}
 	msg := sprintf("%s: type %s exposes the service outside the cluster; use ClusterIP", [name, input.spec.type])
+}
+
+# Images must come from an approved repository and be referenced by digest, so a
+# tag can never be re-pointed at an unscanned image (threat T3).
+approved_image_patterns := [
+	`^ghcr\.io/ronaldmontgomery/nodegoat-devsecops@sha256:[a-f0-9]{64}$`,
+	`^mongo:[0-9][0-9.]*@sha256:[a-f0-9]{64}$`,
+]
+
+deny contains msg if {
+	some c in containers
+	image := object.get(c, "image", "")
+	not approved_image(image)
+	msg := sprintf("%s: container %s image %q must be an approved repository referenced by @sha256 digest", [name, c.name, image])
+}
+
+approved_image(image) if {
+	some pattern in approved_image_patterns
+	regex.match(pattern, image)
 }

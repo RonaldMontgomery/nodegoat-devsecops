@@ -1,0 +1,28 @@
+# Admission test: an otherwise Restricted-compliant pod whose image is a TAG, not a digest.
+# Must be REJECTED by Kyverno require-approved-images-by-digest.
+# kubectl apply -f k8s/tests/tag-only-pod.yaml   (expected: "admission webhook ... denied")
+# CI (iac-policy.yml) also asserts Conftest rejects it.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: test-tag-only
+  namespace: nodegoat
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: app
+      image: ghcr.io/ronaldmontgomery/nodegoat-devsecops:latest
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        limits:
+          cpu: "100m"
+          memory: "64Mi"
