@@ -18,6 +18,7 @@ Current status of that standard:
 | Application image (Chainguard `node`, Wolfi) | **blocks** (`container-security.yml`) | 0 |
 | Published image (same digest, re-scanned before push) | **blocks** (`publish-sign`) | 0 |
 | `mongo:8.0` (third-party database image) | reports only: **EX-01** | see below |
+| Running app, logged in (ZAP baseline, `dast.yml`) | **blocks** on every WARN/FAIL | 0 after the rules in **EX-03** |
 
 ## EX-01: official MongoDB image does not block
 
@@ -42,6 +43,16 @@ Current status of that standard:
 | **Compensating controls** | The security group has **no ingress rules** (egress 80/443 only) and the instance has **no SSH key pair**; both are enforced by the OPA policy `terraform.ec2` (`infra/ec2_policy.rego`, 14 unit tests in CI). The app binds to `127.0.0.1:4000` and MongoDB to an internal Docker network (Conftest `policy/compose`). Administration and the demo go through SSM Session Manager (IAM-authenticated, logged). IMDSv2 with hop limit 1. |
 | **Residual risk** | The address is visible to internet scanners, which find no open port. Outbound traffic is not restricted by destination. |
 | **Exit condition** | A private subnet with a NAT gateway or a GHCR pull-through cache, if the deployment outlives the course budget. |
+| **Review** | By 2026-12-16 (final report). |
+
+## EX-03: ZAP baseline rules ignored or scoped (DAST)
+
+| | |
+|---|---|
+| **Scope** | `.zap/rules.tsv` only. Ignored everywhere: 90004 Site isolation (COEP/COOP/CORP; set on every page except `/tutorial`, asserted by the smoke test, because scoping it to `/tutorial` still counted a WARN with 0 instances), 10049 Non-Storable Content, 10109 Modern Web Application, 10111 Authentication Request Identified, 10112 Session Management Response Identified. Out of scope for `/tutorial` pages only: 10027 Suspicious Comments, 10099 Source Code Disclosure (SQL). Out of scope for `/login` only: 10031 User Controllable HTML Element Attribute. Every other passive rule blocks, on every page. |
+| **Why** | The four ignored rules are Informational in ZAP: they describe the app (it sends `no-store`, is a JavaScript app, has a login form and a session cookie), not a weakness. The tutorial pages are NodeGoat's training material and show vulnerable code and SQL on purpose, and they embed YouTube videos, which `require-corp` would block. 10031 is ZAP's Informational "review this" hot-spot: `/login` puts the submitted user name back into the form's `value` attribute. Reviewed: Nunjucks autoescapes it, and the smoke test stores `<script>` and `"><img onerror>` names and requires escaped output. |
+| **Fixed instead of ignored** | 10055 wildcard sources (CSP `style-src` and `font-src` narrowed to `'self'`; the 28 inline `style=` attributes and two `<style>` blocks moved into `app.css` classes), 10015 cache directives (`Cache-Control: no-store, no-cache, must-revalidate` on dynamic pages), 10055 CSP on 404 responses (the app's own 404 handler keeps helmet's CSP; Express's default sent `default-src 'none'` without `frame-ancestors`, `form-action`, `base-uri`), 10063 Permissions-Policy, 90004 Cross-Origin-Embedder-Policy (`require-corp`, except `/tutorial`, which embeds YouTube), 10027 on the profile page and `ui.js` (comments removed from what is served). Smoke test asserts the headers. |
+| **Residual risk** | A baseline scan is passive: it does not attack. Injection, access control and the other OWASP flaws are covered by the exploit tests in `test/ci` and `scripts/smoke-test.sh`. `/tutorial` has no COEP. |
 | **Review** | By 2026-12-16 (final report). |
 
 ## Static analysis (Semgrep) rule exclusions

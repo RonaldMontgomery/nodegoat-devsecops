@@ -1,0 +1,26 @@
+# ZAP baseline rule configuration for scripts/dast-zap.sh.
+# Format: <rule id><TAB><WARN|FAIL|IGNORE|OUTOFSCOPE><TAB><name, reason / URL regex>.
+# Every rule not listed here is WARN, and WARN fails the scan (every severity blocks).
+# An IGNORE or OUTOFSCOPE needs a reason here and an entry in docs/security-exceptions.md (EX-03).
+#
+# Informational rules: they describe the app (it uses sessions, has a login form, is a
+# JavaScript app, sends no-store) rather than report a weakness. ZAP rates them Informational.
+10049	IGNORE	(Non-Storable Content: informational; the app now sends Cache-Control: no-store on purpose)
+10109	IGNORE	(Modern Web Application: informational; tells the spider to use AJAX crawling)
+10111	IGNORE	(Authentication Request Identified: informational; marks the login form)
+10112	IGNORE	(Session Management Response Identified: informational; marks the session cookie)
+#
+# The /tutorial pages are NodeGoat's training content: they show vulnerable code and SQL
+# on purpose, so comment and source-code rules are out of scope there only.
+10027	OUTOFSCOPE	https://127\.0\.0\.1:4000/tutorial.*
+10099	OUTOFSCOPE	https://127\.0\.0\.1:4000/tutorial.*
+#
+# 90004 Site isolation (COEP/COOP/CORP): every page sends COOP and CORP same-origin (helmet) and
+# COEP require-corp, except /tutorial, which embeds YouTube videos that require-corp would block.
+# Scoping it to /tutorial with OUTOFSCOPE still left a WARN with 0 instances in the baseline
+# count, so it is ignored here and the smoke test asserts COEP and COOP on /dashboard instead.
+90004	IGNORE	(Site isolation: set on every page except /tutorial; smoke test asserts it)
+# 10031 is ZAP's Informational hot-spot for review: /login puts the submitted user name back
+# into value="...". Reviewed: Nunjucks autoescape; the smoke test stores <script> and "><img onerror>
+# names and requires escaped output. Out of scope for /login only; any other page still blocks.
+10031	OUTOFSCOPE	https://127\.0\.0\.1:4000/login.*

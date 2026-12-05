@@ -1,7 +1,7 @@
 // Replaces the two Bootstrap 3 JavaScript behaviours this app uses, so Bootstrap's
 // JS (and jQuery) are no longer shipped. Bootstrap's CSS still does the styling.
 //   [data-toggle="collapse"]  navbar toggle and tutorial accordions
-//   [data-toggle="dropdown"]  user menu and the login page's info menu
+//   [data-toggle="dropdown"]  account menu and the login page's info menu
 // No eval, no inline handlers: works under the CSP (script-src 'self').
 "use strict";
 

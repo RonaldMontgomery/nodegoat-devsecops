@@ -139,7 +139,7 @@ jobs:
       # Check-run (job) names from ci.yml, sast.yml, sca.yml, secret-scan.yml,
       # action-pinning.yml and iac-policy.yml. A failed Checkov/OPA/Conftest check
       # (infrastructure policy) stops publishing and therefore deployment.
-      REQUIRED_CHECKS: "build-test|Semgrep SAST|sca|Gitleaks|Enforce Action SHA Pins|Terraform, Checkov, OPA and Conftest"
+      REQUIRED_CHECKS: "build-test|Semgrep SAST|sca|Gitleaks|Enforce Action SHA Pins|Terraform, Checkov, OPA and Conftest|ZAP baseline"
 
     steps:
       - name: Wait for all required checks on this commit

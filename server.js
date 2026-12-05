@@ -59,10 +59,29 @@ connect(db, (err, db) => {
         contentSecurityPolicy: {
             directives: {
                 "frame-src": ["'self'", "https://www.youtube.com"],
-                "form-action": ["'self'", "https://finance.yahoo.com"]
+                "form-action": ["'self'", "https://finance.yahoo.com"],
+                // DAST (ZAP 10055 wildcard directive): helmet's defaults allow any https:
+                // origin for styles and fonts, and inline styles. Every stylesheet and font
+                // is served from this origin and the templates no longer use style=
+                // attributes or <style> blocks, so both are narrowed to 'self'.
+                "style-src": ["'self'"],
+                "font-src": ["'self'"]
             }
         }
     }));
+
+    // DAST (ZAP baseline) findings 10063 and 90004: a Permissions-Policy that turns off
+    // browser features the app never uses, and Cross-Origin-Embedder-Policy so the pages
+    // load no cross-origin resource that has not opted in. The tutorial pages are the
+    // exception: they embed YouTube videos, which require-corp would block.
+    app.use((req, res, next) => {
+        res.setHeader("Permissions-Policy",
+            "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()");
+        if (!req.path.startsWith("/tutorial")) {
+            res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
+        }
+        next();
+    });
 
     // Adding/ remove HTTP Headers for security
     app.use(favicon(__dirname + "/app/assets/favicon.ico"));
@@ -125,6 +144,14 @@ connect(db, (err, db) => {
     // Fix for A5 - Security MisConfig
     // TODO: make sure assets are declared before app.use(session())
     app.use(express.static(`${__dirname}/app/assets`));
+
+    // DAST (ZAP baseline) finding 10015: pages are rendered per user (balances, SSN,
+    // memos), so browsers and proxies must not store them. Static assets above keep
+    // their normal caching; everything after this line is dynamic.
+    app.use((req, res, next) => {
+        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+        next();
+    });
 
 
     // Fix for A9 - Insecure Dependencies: current marked (the old 0.3.5 had six open
