@@ -54,6 +54,10 @@ fi
 # Scope: lines with `image:` (any case, so `ZAP_IMAGE:` too), `docker run` or
 # `docker pull`, in workflows and scripts; registry references with a `/`. Images we
 # build ourselves (nodegoat:<sha>, nodegoat:local) and variables are not matched.
+# Convention: put a tool image on the `docker run` line itself or in a *_IMAGE variable
+# (e.g. CHECKOV_IMAGE, ZAP_IMAGE); an image on a continuation line is not seen.
+# These images get no Dependabot updates: bump them by hand (docker pull, then
+# docker inspect --format '{{index .RepoDigests 0}}').
 tool_status=0
 tool_count=0
 while IFS= read -r hit; do

@@ -42,12 +42,15 @@ jobs:
           terraform -chdir=infra init -backend=false -input=false
           terraform -chdir=infra validate
 
+      # Checkov 3.4.6 run directly from its image pinned by digest. The checkov-action was
+      # pinned by commit SHA but pulled its scanner image by tag (checkov:3.4.6), which
+      # neither Action Pinning nor check-image-pins.sh could see.
       - name: Checkov (Terraform)
-        uses: bridgecrewio/checkov-action@b17b606d6ec72bb8ba5721ad5b7e340b80a9fc39 # v12.3142.0
-        with:
-          directory: infra
-          framework: terraform
-          quiet: true
+        env:
+          CHECKOV_IMAGE: ghcr.io/bridgecrewio/checkov@sha256:b4b7e9d419ddb9ae7a257678ee39cb5d9e5569f604723297dd9cec7fd4571bff
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo "$CHECKOV_IMAGE" \
+            --directory infra --framework terraform --quiet --compact
 
       - name: Set up OPA
         uses: open-policy-agent/setup-opa@b2b258e089860efaadaaf71bf6e3aecb4a3eeff1 # v2.4.0

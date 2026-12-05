@@ -14,7 +14,9 @@ jobs:
     timeout-minutes: 15
 
     container:
-      image: semgrep/semgrep
+      # Semgrep 1.187.0, pinned by digest (scripts/check-image-pins.sh). Not covered by
+      # Dependabot: bump by hand (docker pull, docker inspect RepoDigests).
+      image: semgrep/semgrep@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062
 
     steps:
       - name: Checkout repository
