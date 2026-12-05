@@ -62,6 +62,9 @@ spec:
 # our repository is admitted only if it carries a keyless Sigstore signature from the
 # release workflow on main, the same identity the EC2 host and CI verify. Kyverno calls
 # the public Sigstore services (Rekor, TUF) and GHCR from inside the cluster.
+# type: SigstoreBundle because cosign v3 stores signatures as Sigstore bundles in OCI
+# referrers, not as the old `sha256-<digest>.sig` tags: without it Kyverno reported
+# "no signatures found" for our signed image and (correctly) refused it (2026-12-05).
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
 metadata:
@@ -81,6 +84,7 @@ spec:
       verifyImages:
         - imageReferences:
             - "ghcr.io/ronaldmontgomery/nodegoat-devsecops*"
+          type: SigstoreBundle
           failureAction: Enforce
           mutateDigest: false
           verifyDigest: true
