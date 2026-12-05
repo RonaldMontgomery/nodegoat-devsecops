@@ -57,10 +57,15 @@ docker run --rm --network host -v "${WRK}:/zap/wrk:rw" \
     -c rules.tsv \
     -r zap-report.html -J zap-report.json -w zap-report.md \
     -m 2 \
-    -z "-config spider.postform=false"
+    -z "-config spider.processform=false -config spider.postform=false"
 rc=$?
 set -e
 cp "$WRK"/zap-report.* "$OUT/" 2>/dev/null || true
+# The alert details (URL, parameter, evidence) in the log too, so they can be triaged
+# without downloading the artifact.
+if [ -f "$WRK/zap-report.md" ]; then
+  echo "::group::ZAP alert details"; cat "$WRK/zap-report.md"; echo "::endgroup::"
+fi
 
 # Proof the scan ran logged in: the session must still open the dashboard afterwards
 # (spidering never submits forms, so it cannot log itself out).

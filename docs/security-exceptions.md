@@ -18,6 +18,7 @@ Current status of that standard:
 | Application image (Chainguard `node`, Wolfi) | **blocks** (`container-security.yml`) | 0 |
 | Published image (same digest, re-scanned before push) | **blocks** (`publish-sign`) | 0 |
 | `mongo:8.0` (third-party database image) | reports only: **EX-01** | see below |
+| Running app, logged in (ZAP baseline, `dast.yml`) | **blocks** on every WARN/FAIL | 0 after the rules in **EX-03** |
 
 ## EX-01: official MongoDB image does not block
 
@@ -42,6 +43,16 @@ Current status of that standard:
 | **Compensating controls** | The security group has **no ingress rules** (egress 80/443 only) and the instance has **no SSH key pair**; both are enforced by the OPA policy `terraform.ec2` (`infra/ec2_policy.rego`, 14 unit tests in CI). The app binds to `127.0.0.1:4000` and MongoDB to an internal Docker network (Conftest `policy/compose`). Administration and the demo go through SSM Session Manager (IAM-authenticated, logged). IMDSv2 with hop limit 1. |
 | **Residual risk** | The address is visible to internet scanners, which find no open port. Outbound traffic is not restricted by destination. |
 | **Exit condition** | A private subnet with a NAT gateway or a GHCR pull-through cache, if the deployment outlives the course budget. |
+| **Review** | By 2026-12-16 (final report). |
+
+## EX-03: ZAP baseline rules ignored or scoped (DAST)
+
+| | |
+|---|---|
+| **Scope** | `.zap/rules.tsv` only. Ignored everywhere: 10049 Non-Storable Content, 10109 Modern Web Application, 10111 Authentication Request Identified, 10112 Session Management Response Identified. Out of scope for `/tutorial` pages only: 10027 Suspicious Comments, 10099 Source Code Disclosure (SQL). Every other passive rule blocks. |
+| **Why** | The four ignored rules are Informational in ZAP: they describe the app (it sends `no-store`, is a JavaScript app, has a login form and a session cookie), not a weakness. The tutorial pages are NodeGoat's training material and show vulnerable code and SQL on purpose; the same rules still apply to every other page. |
+| **Fixed instead of ignored (first run)** | 10015 cache directives (`Cache-Control: no-store` on dynamic pages), 10063 Permissions-Policy, 90004 Cross-Origin-Embedder-Policy (`require-corp`, except `/tutorial`, which embeds YouTube), 10027 on the profile page and `ui.js` (comments removed from what is served). Smoke test asserts the headers. |
+| **Residual risk** | A baseline scan is passive: it does not attack. Injection, access control and the other OWASP flaws are covered by the exploit tests in `test/ci` and `scripts/smoke-test.sh`. `/tutorial` has no COEP. |
 | **Review** | By 2026-12-16 (final report). |
 
 ## Static analysis (Semgrep) rule exclusions

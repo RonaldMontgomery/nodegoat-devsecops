@@ -73,8 +73,9 @@
                     <input type="hidden" name="_csrf" value="{{csrftoken}}" />
                     <button type="submit" class="btn btn-default" name="submit">Submit</button>
 
-                    <!-- Fix for A3 - XSS in a URL context: the name goes into a fixed https URL as a
-                    URL-encoded query value, so it can never become a javascript: link. -->
+                    {# Fix for A3 - XSS in a URL context: the name goes into a fixed https URL as a
+                    URL-encoded query value, so it can never become a javascript: link.
+                    A template comment, so it is not sent to the browser (ZAP 10027). #}
                     <a href="https://www.google.com/search?q={{ (firstNameSafeString or firstName) | urlencode }}">Google search this profile by name</a>
                 </form>
             </div>
