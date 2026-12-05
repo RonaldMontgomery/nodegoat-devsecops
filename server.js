@@ -59,7 +59,13 @@ connect(db, (err, db) => {
         contentSecurityPolicy: {
             directives: {
                 "frame-src": ["'self'", "https://www.youtube.com"],
-                "form-action": ["'self'", "https://finance.yahoo.com"]
+                "form-action": ["'self'", "https://finance.yahoo.com"],
+                // DAST (ZAP 10055 wildcard directive): helmet's defaults allow any https:
+                // origin for styles and fonts, and inline styles. Every stylesheet and font
+                // is served from this origin and the templates no longer use style=
+                // attributes or <style> blocks, so both are narrowed to 'self'.
+                "style-src": ["'self'"],
+                "font-src": ["'self'"]
             }
         }
     }));

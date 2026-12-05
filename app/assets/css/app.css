@@ -32,3 +32,19 @@
     display: block;
     max-width: 100%;
 }
+
+
+/* Utility classes replacing inline style attributes, so the CSP needs no
+   style-src 'unsafe-inline' (DAST, ZAP 10055). */
+.ng-auth-page #wrapper { padding-left: 0; }
+.ng-mb-40 { margin-bottom: 40px; }
+.ng-text-red { color: red; }
+.ng-center { text-align: center; }
+.ng-right { text-align: right; }
+.ng-fs-xl { font-size: x-large; }
+.ng-fs-md { font-size: medium; }
+.ng-fs-larger { font-size: larger; }
+.ng-nowrap { white-space: nowrap; }
+.ng-p-30 { padding: 30px; }
+.ng-p-10 { padding: 10px; }
+.ng-minw-350 { min-width: 350px; }

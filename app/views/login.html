@@ -15,16 +15,12 @@
     <!-- Theme CSS -->
     <link href="vendor/theme/sb-admin.css" rel="stylesheet">
     <link rel="stylesheet" href="vendor/theme/font-awesome/css/font-awesome.min.css">
+    <link href="css/app.css" rel="stylesheet">
 
-    <style type="text/css">
-    #wrapper {
-        padding-left: 0;
-    }
-    </style>
 
 </head>
 
-<body>
+<body class="ng-auth-page">
 
     <div id="wrapper">
         <!-- Sidebar -->
@@ -39,8 +35,8 @@
                 <ul class="nav navbar-nav navbar-right navbar-user">
 
                     <li class="dropdown user-dropdown">
-                        <a href="#" class="dropdown-toggle" data-toggle="dropdown" style="font-size: larger"><i class="fa fa-info-circle"></i></a>
-                        <ul class="dropdown-menu alert-dropdown" style="min-width: 350px; padding: 10px">
+                        <a href="#" class="dropdown-toggle ng-fs-larger" data-toggle="dropdown"><i class="fa fa-info-circle"></i></a>
+                        <ul class="dropdown-menu alert-dropdown ng-minw-350 ng-p-10">
                             <li>
                                 <p>
                                     The OWASP Node Goat is an educational Node.js web application vulnerable to the <a target="_blank" href="https://www.owasp.org/index.php/Top_10_2013-Top_10"> OWASP Top 10</a> risks.</p>
@@ -51,7 +47,7 @@
                             </li>
                             <li class="divider"></li>
 
-                            <li style="text-align: right"> <i class="fa fa-tag"> </i> v1.2
+                            <li class="ng-right"> <i class="fa fa-tag"> </i> v1.2
                             </li>
                         </ul>
                     </li>
@@ -63,7 +59,7 @@
         <div id="page-wrapper">
             <div class="row">
                 <div class="col-lg-12">
-                    <div style="text-align: center; padding: 30px">
+                    <div class="ng-center ng-p-30">
                         <img src="/images/owasplogo.png" height="80px">
                     </div>
                 </div>
@@ -75,7 +71,7 @@
 
                 <div class="col-lg-4">
                     <div class="panel panel-info">
-                        <div class="panel-heading" style="text-align: center">
+                        <div class="panel-heading ng-center">
                             <a href="/tutorial" target="_blank"> <b><span class="fa fa-book"></span> Tutorial Guide:</b> Learn OWASP Top 10
                             </a>
                         </div>
@@ -83,12 +79,12 @@
                     </div>
 
                     <div class="panel panel-default">
-                        <div class="panel-heading" style="text-align: center">
-                            <span style="font-size: x-large">
+                        <div class="panel-heading ng-center">
+                            <span class="ng-fs-xl">
                                 <span class="fa fa-bullseye"></span>Retire<b>Easy</b>
                             </span>
                             <br />
-                            <span style="font-size: medium">Employee Retirement Savings Management</span>
+                            <span class="ng-fs-md">Employee Retirement Savings Management</span>
                             <br />
                             <br />
                         </div>

@@ -15,8 +15,11 @@
 10027	OUTOFSCOPE	https://127\.0\.0\.1:4000/tutorial.*
 10099	OUTOFSCOPE	https://127\.0\.0\.1:4000/tutorial.*
 #
-# 90004 COEP: /tutorial embeds YouTube videos, which require-corp would block; set on all other pages.
-90004	OUTOFSCOPE	https://127\.0\.0\.1:4000/tutorial.*
+# 90004 Site isolation (COEP/COOP/CORP): every page sends COOP and CORP same-origin (helmet) and
+# COEP require-corp, except /tutorial, which embeds YouTube videos that require-corp would block.
+# Scoping it to /tutorial with OUTOFSCOPE still left a WARN with 0 instances in the baseline
+# count, so it is ignored here and the smoke test asserts COEP and COOP on /dashboard instead.
+90004	IGNORE	(Site isolation: set on every page except /tutorial; smoke test asserts it)
 # 10031 is ZAP's Informational hot-spot for review: /login puts the submitted user name back
 # into value="...". Reviewed: Nunjucks autoescape; the smoke test stores <script> and "><img onerror>
 # names and requires escaped output. Out of scope for /login only; any other page still blocks.

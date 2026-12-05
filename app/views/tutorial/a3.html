@@ -1,7 +1,7 @@
 {% extends "./layout.html" %} {% block title %}A3-Cross-Site Scripting (XSS){% endblock %} {% block content %}
 <div class="row">
     <div class="col-lg-12">
-        <div class="bs-example" style="margin-bottom: 40px;">
+        <div class="bs-example ng-mb-40">
             <span class="label label-warning">Exploitability: AVERAGE</span>
             <span class="label label-danger">Prevalence: VERY WIDESPREAD</span>
             <span class="label label-danger">Detectability: EASY</span>
@@ -70,7 +70,7 @@
                                 <tr>
                                     <td>HTML Entity</td>
                                     <td>&lt;span&gt;
-                                        <span style="color:red;">UNTRUSTED DATA</span>&lt;/span&gt;</td>
+                                        <span class="ng-text-red">UNTRUSTED DATA</span>&lt;/span&gt;</td>
                                     <td>Convert &amp; to &amp;amp;
                                         <br>Convert &lt; to &amp;lt;
                                         <br>Convert &gt; to &amp;gt;
@@ -82,7 +82,7 @@
                                 <tr>
                                     <td>HTML Attribute Encoding</td>
                                     <td>&lt;input type="text" name="fname" value="
-                                        <span style="color:red;">UNTRUSTED DATA</span>"&gt;</td>
+                                        <span class="ng-text-red">UNTRUSTED DATA</span>"&gt;</td>
                                     <td>Except for alphanumeric characters, escape all characters with the HTML Entity &amp;#xHH;
                                         format, including spaces. (HH = Hex Value)
                                         <br/>
@@ -91,7 +91,7 @@
                                 <tr>
                                     <td>URI Encoding</td>
                                     <td>&lt;a href="/site/search?value=
-                                        <span style="color:red;">UNTRUSTED DATA</span>"&gt;clickme&lt;/a&gt;</td>
+                                        <span class="ng-text-red">UNTRUSTED DATA</span>"&gt;clickme&lt;/a&gt;</td>
                                     <td>Except for alphanumeric characters, escape all characters with ASCII values less
                                         than 256 with the HTML Entity &amp;#xHH; format, including spaces. (HH = Hex Value)
                                         <br/>
@@ -100,9 +100,9 @@
                                 <tr>
                                     <td>JavaScript Encoding</td>
                                     <td>&lt;script&gt;var currentValue='
-                                        <span style="color:red;">UNTRUSTED DATA</span>';&lt;/script&gt;
+                                        <span class="ng-text-red">UNTRUSTED DATA</span>';&lt;/script&gt;
                                         <br>&lt;script&gt;someFunction('
-                                        <span style="color:red;">UNTRUSTED DATA</span>');&lt;/script&gt;
+                                        <span class="ng-text-red">UNTRUSTED DATA</span>');&lt;/script&gt;
                                     </td>
                                     <td>Ensure JavaScript variables are quoted. Except for alphanumeric characters, escape
                                         all characters with ASCII values less than 256 with \uXXXX unicode escaping format
@@ -112,7 +112,7 @@
                                 <tr>
                                     <td>CSS Encoding</td>
                                     <td>&lt;div style="width:
-                                        <span style="color:red;">UNTRUSTED DATA</span>;"&gt;Selection&lt;/div&gt;</td>
+                                        <span class="ng-text-red">UNTRUSTED DATA</span>;"&gt;Selection&lt;/div&gt;</td>
                                     <td>Except for alphanumeric characters, escape all characters with ASCII values less
                                         than 256 with the \HH (HH= Hex Value) escaping format.
                                     </td>

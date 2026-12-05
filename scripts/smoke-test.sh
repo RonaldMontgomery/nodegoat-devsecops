@@ -105,6 +105,8 @@ header() { grep -i "^$1:" "$HEADERS" | tail -n 1 | cut -d: -f2- | tr -d '\r' | s
 csp="$(header content-security-policy)"
 [[ "$csp" == *"default-src 'self'"* && "$csp" == *"script-src 'self'"* ]] \
   || fail "A5: Content-Security-Policy missing or too loose: '${csp}'"
+style_src="$(echo "$csp" | grep -o "style-src [^;]*" || true)"
+[ "$style_src" = "style-src 'self'" ] || fail "DAST 10055: style-src is '${style_src}', expected 'self' only"
 script_src="$(echo "$csp" | grep -o "script-src [^;]*" || true)"
 [[ "$script_src" != *"unsafe-inline"* ]] || fail "A5: script-src allows inline scripts: '${script_src}'"
 [ "$(header x-content-type-options)" = "nosniff" ] || fail "A5: X-Content-Type-Options is not nosniff"
@@ -117,6 +119,7 @@ echo "ok - A5 security headers: CSP (no inline scripts), HSTS, nosniff, SAMEORIG
 [[ "$(header cache-control)" == *"no-store"* ]] || fail "DAST 10015: /dashboard Cache-Control is '$(header cache-control)', expected no-store"
 [[ "$(header permissions-policy)" == *"camera=()"* ]] || fail "DAST 10063: Permissions-Policy missing"
 [ "$(header cross-origin-embedder-policy)" = "require-corp" ] || fail "DAST 90004: Cross-Origin-Embedder-Policy is not require-corp"
+[ "$(header cross-origin-opener-policy)" = "same-origin" ] || fail "DAST 90004: Cross-Origin-Opener-Policy is not same-origin"
 req "${BASE}/robots.txt" > /dev/null
 [[ "$(header content-security-policy)" == *"frame-ancestors"* ]] \
   || fail "DAST 10055: 404 responses lack the app's CSP: '$(header content-security-policy)'"
