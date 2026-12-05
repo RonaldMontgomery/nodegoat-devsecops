@@ -154,7 +154,7 @@ Manifests for the local kind cluster, in `k8s/`:
 
 - `namespace.yaml`: Restricted Pod Security (enforce, audit, warn), pinned to v1.34.
 - `deployment.yaml`, `seed-job.yaml`, `mongo.yaml`: non-root, seccomp `RuntimeDefault`, `allowPrivilegeEscalation: false`, drop ALL, read-only root filesystem, CPU/memory limits, no service-account token, ClusterIP services only. Images are pinned by digest (the signed release-209.1 image and MongoDB 8.0).
-- `policy.yaml`: Kyverno `require-resource-limits` (from my-app) and `require-approved-images-by-digest`, scoped to `nodegoat`.
+- `policy.yaml`: Kyverno `require-resource-limits` (from my-app), `require-approved-images-by-digest` and `verify-nodegoat-image-signature` (keyless Sigstore signature from the release workflow on `main`), scoped to `nodegoat`.
 - `deployment-invalid.yaml` and `tests/`: known-bad manifests (no limits, privileged, tag-only image, unapproved registry). CI asserts Conftest rejects each one; the cluster rejects them at admission.
 - `policy/k8s/k8s.rego`: the same rules checked in CI before anything reaches a cluster, including the image rule (10 tests).
 - `monitoring/falco/kind-values.yaml`: Falco for the cluster, in its own privileged namespace.
