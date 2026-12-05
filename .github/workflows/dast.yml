@@ -1,0 +1,55 @@
+name: DAST
+
+on:
+  # Manual run button (re-creates the check on a commit if an event is dropped).
+  workflow_dispatch:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  zap:
+    name: ZAP baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      # OWASP ZAP "stable" as of 2026-12-05, pinned by digest (scripts/check-image-pins.sh).
+      ZAP_IMAGE: ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Start MongoDB
+        run: scripts/ci-mongo.sh
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --omit=dev
+
+      - name: Pull ZAP image
+        run: docker pull --quiet "$ZAP_IMAGE"
+
+      # Spider + passive scan of the running app, logged in as user1. Any WARN or FAIL
+      # alert fails the job (rules may only be IGNOREd in .zap/rules.tsv with a reason).
+      - name: ZAP baseline scan (authenticated)
+        env:
+          DAST_OUT: ${{ runner.temp }}/dast
+        run: scripts/dast-zap.sh
+
+      - name: Upload ZAP report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-report-${{ github.sha }}
+          path: ${{ runner.temp }}/dast
+          if-no-files-found: warn
+          retention-days: 30

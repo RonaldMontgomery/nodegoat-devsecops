@@ -1,0 +1,4 @@
+# ZAP baseline rule configuration for scripts/dast-zap.sh.
+# Format: <rule id><TAB><WARN|FAIL|IGNORE><TAB>(<rule name>, <reason>)
+# Every rule not listed here is WARN, and WARN fails the scan (every severity blocks).
+# An IGNORE needs a reason here and an entry in docs/security-exceptions.md.
