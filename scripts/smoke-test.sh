@@ -114,10 +114,13 @@ script_src="$(echo "$csp" | grep -o "script-src [^;]*" || true)"
 echo "ok - A5 security headers: CSP (no inline scripts), HSTS, nosniff, SAMEORIGIN, no X-Powered-By"
 # Added after the first DAST (ZAP baseline) run: per-user pages are not cacheable,
 # unused browser features are off, cross-origin embedding needs an opt-in.
-[ "$(header cache-control)" = "no-store" ] || fail "DAST 10015: /dashboard Cache-Control is '$(header cache-control)', expected no-store"
+[[ "$(header cache-control)" == *"no-store"* ]] || fail "DAST 10015: /dashboard Cache-Control is '$(header cache-control)', expected no-store"
 [[ "$(header permissions-policy)" == *"camera=()"* ]] || fail "DAST 10063: Permissions-Policy missing"
 [ "$(header cross-origin-embedder-policy)" = "require-corp" ] || fail "DAST 90004: Cross-Origin-Embedder-Policy is not require-corp"
-echo "ok - DAST headers: Cache-Control no-store, Permissions-Policy, COEP require-corp"
+req "${BASE}/robots.txt" > /dev/null
+[[ "$(header content-security-policy)" == *"frame-ancestors"* ]] \
+  || fail "DAST 10055: 404 responses lack the app's CSP: '$(header content-security-policy)'"
+echo "ok - DAST headers: Cache-Control no-store, Permissions-Policy, COEP require-corp; 404s keep the CSP"
 
 expect_page /dashboard "John Doe"
 expect_page /profile "Doe"

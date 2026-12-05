@@ -82,6 +82,11 @@ const index = (app, db) => {
     app.use("/tutorial", tutorialRouter);
 
     // Error handling middleware
+    // Unknown paths get a 404 from the app itself, with the same security headers as
+    // every page. Express's built-in 404 replaced helmet's CSP with "default-src 'none'",
+    // which has no frame-ancestors, form-action or base-uri (ZAP 10055).
+    app.use((req, res) => res.status(404).type("text/plain").send("Not Found"));
+
     app.use(ErrorHandler);
 };
 

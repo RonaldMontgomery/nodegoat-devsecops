@@ -14,3 +14,10 @@
 # on purpose, so comment and source-code rules are out of scope there only.
 10027	OUTOFSCOPE	https://127\.0\.0\.1:4000/tutorial.*
 10099	OUTOFSCOPE	https://127\.0\.0\.1:4000/tutorial.*
+#
+# 90004 COEP: /tutorial embeds YouTube videos, which require-corp would block; set on all other pages.
+90004	OUTOFSCOPE	https://127\.0\.0\.1:4000/tutorial.*
+# 10031 is ZAP's Informational hot-spot for review: /login puts the submitted user name back
+# into value="...". Reviewed: Nunjucks autoescape; the smoke test stores <script> and "><img onerror>
+# names and requires escaped output. Out of scope for /login only; any other page still blocks.
+10031	OUTOFSCOPE	https://127\.0\.0\.1:4000/login.*

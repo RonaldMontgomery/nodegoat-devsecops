@@ -143,7 +143,7 @@ connect(db, (err, db) => {
     // memos), so browsers and proxies must not store them. Static assets above keep
     // their normal caching; everything after this line is dynamic.
     app.use((req, res, next) => {
-        res.setHeader("Cache-Control", "no-store");
+        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
         next();
     });
 
