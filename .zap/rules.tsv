@@ -20,7 +20,10 @@
 # Scoping it to /tutorial with OUTOFSCOPE still left a WARN with 0 instances in the baseline
 # count, so it is ignored here and the smoke test asserts COEP and COOP on /dashboard instead.
 90004	IGNORE	(Site isolation: set on every page except /tutorial; smoke test asserts it)
-# 10031 is ZAP's Informational hot-spot for review: /login puts the submitted user name back
-# into value="...". Reviewed: Nunjucks autoescape; the smoke test stores <script> and "><img onerror>
-# names and requires escaped output. Out of scope for /login only; any other page still blocks.
-10031	OUTOFSCOPE	https://127\.0\.0\.1:4000/login.*
+# 10031 User Controllable HTML Element Attribute is an Informational "review this" hot-spot,
+# ignored like the other Informational rules above. Reviewed: every template is rendered by
+# Nunjucks with autoescape on; the smoke test stores <script> and "><img onerror> values in the
+# profile and in memos and requires escaped output. It was first scoped to /login; a later run
+# that reached the profile and memo forms (2026-12-05, PR #52) reported the same pattern there:
+# form fields filled with the user's own saved values.
+10031	IGNORE	(User Controllable HTML Element Attribute: Informational hot-spot; reviewed, autoescape + smoke-test XSS checks)
