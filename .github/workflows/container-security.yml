@@ -361,6 +361,15 @@ jobs:
             --certificate-oidc-issuer "https://token.actions.githubusercontent.com" > /dev/null
           echo "SBOM attestation verified for ${IMAGE_REF}"
 
+      # The same provenance check the EC2 host runs before deploying (scripts/deploy-host.sh):
+      # cosign only, no GitHub token, against the attestation pushed to the registry.
+      - name: Verify build provenance with cosign (host-equivalent check)
+        run: |
+          cosign verify-attestation "${IMAGE_REF}" --type slsaprovenance1 \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/container-security.yml@refs/heads/main" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" > /dev/null
+          echo "SLSA provenance verified with cosign for ${IMAGE_REF}"
+
   # Durable release evidence (threat T8, rubric: SBOM and provenance artifacts). Workflow
   # artifacts expire; a GitHub Release does not. Everything attached is re-verified here
   # first, and the SBOM is extracted from its signed attestation, not regenerated.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs on the EC2 host, sent by the nodegoat-deploy SSM document (infra/deploy.tf).
-# Deploys exactly one image digest, and only if this host can verify its signature.
+# Deploys exactly one image digest, and only if this host can verify its signature and
+# its SLSA build provenance (built by container-security.yml from this repository's main).
 #
 # Usage: deploy-host.sh sha256:<64 hex>
 set -euo pipefail
@@ -32,6 +33,21 @@ echo "Falco active"
 echo "== Verifying the signature of ${REF}"
 cosign verify "$REF" --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" > /dev/null
 echo "Signature verified: signed by container-security.yml on main"
+
+echo "== Verifying the SLSA build provenance of ${REF}"
+# Same identity as the signature: the provenance must come from this repository's
+# release workflow on main. Token-free (attestation pushed to the registry).
+provenance="$(cosign verify-attestation "$REF" --type slsaprovenance1 \
+  --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER")"
+commit="$(printf '%s\n' "$provenance" | head -n 1 | python3 -c '
+import base64, json, sys
+env = json.loads(sys.stdin.read())
+payload = env.get("payload") or env.get("dsseEnvelope", {}).get("payload", "")
+stmt = json.loads(base64.b64decode(payload))
+deps = stmt["predicate"]["buildDefinition"]["resolvedDependencies"]
+print(next(d["digest"]["gitCommit"] for d in deps if "gitCommit" in d.get("digest", {})))
+' 2>/dev/null || echo "unknown")"
+echo "Provenance verified: built by container-security.yml on main from commit ${commit}"
 
 echo "== Pulling by digest"
 docker pull --quiet "$REF"

@@ -6,7 +6,7 @@ provenance artifacts". Workflow: [container-security.yml](../.github/workflows/c
 | Artifact | Produced by | Signed / stored | Verified by |
 |---|---|---|---|
 | **Image SBOM** (CycloneDX: OS and Node packages in the published image) | `publish-sign`: `trivy image --format cyclonedx` on the pushed digest | Keyless Cosign **in-toto attestation** on the digest (`cosign attest --type cyclonedx`), logged in Rekor, stored in GHCR next to the image | `verify` job (`cosign verify-attestation`); again by `release-evidence` |
-| **SLSA build provenance** (commit, workflow, run) | `publish-sign`: `actions/attest-build-provenance` | Sigstore bundle in GHCR and GitHub's attestation store | `verify` job (`gh attestation verify`); again by `release-evidence` |
+| **SLSA build provenance** (commit, workflow, run) | `publish-sign`: `actions/attest-build-provenance` | Sigstore bundle in GHCR and GitHub's attestation store | `verify` job (`gh attestation verify`, and `cosign verify-attestation --type slsaprovenance1` as the host does); again by `release-evidence`; **on the EC2 host before every deploy** |
 | **Image signature** | `publish-sign`: `cosign sign` | Rekor + GHCR | `verify` job, and the EC2 host before every deploy |
 | **Source SBOM** (CycloneDX, including dev dependencies) | `sca.yml`: `trivy fs --format cyclonedx` | Workflow artifact, 90 days | — |
 | **GitHub Release** `release-<run>.<attempt>` | `release-evidence` job after `verify` | Permanent; one per published image | Every attached file was produced by a verification step |
