@@ -51,7 +51,7 @@
                         <td>{{user.firstName}}</td>
                         <td>{{user.lastName}}</td>
                         <td>
-                            <form method="POST" action="/benefits">
+                            <form method="POST" action="/benefits">{# nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- not Django; the _csrf hidden field (csrf-sync) is inside this form #}
                                 <input type="hidden" name="_csrf" value="{{csrftoken}}" />
                                 <div class="input-group">
                                     <input type="hidden" name="userId" value="{{user._id.toString()}}"></input>

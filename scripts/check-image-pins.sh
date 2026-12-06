@@ -20,7 +20,7 @@ status=0
 refs=()
 for f in "${files[@]}"; do
   # Image references only: skip connection strings (mongodb://mongo:27017,
-  # mongodb://user:password@mongo:27017), where "mongo" is a host name.
+  # mongodb://user:password@mongo:27017), where "mongo" is a host name. trufflehog:ignore (example)
   found="$(grep -oP '(?<![/@])\bmongo:[^"\s]+' "$f" || true)"
   if [[ -z "$found" ]]; then
     echo "::error file=$f::no MongoDB image reference found (expected one)"

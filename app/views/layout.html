@@ -64,7 +64,7 @@
                     </li>
                     {% endif %}
                     <!-- Logout is a POST with the CSRF token, so another site cannot log users out. -->
-                    <li><form method="post" action="/logout" class="logout-form">
+                    <li><form method="post" action="/logout" class="logout-form">{# nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- not Django; the _csrf hidden field (csrf-sync) is inside this form #}
                         <input type="hidden" name="_csrf" value="{{csrftoken}}" />
                         <button type="submit" id="logout-menu-link" class="btn btn-link logout-link"><i class="fa fa-power-off"></i> Logout</button>
                     </form>
@@ -82,7 +82,7 @@
                             </li>
                             <li class="divider"></li>
                             {% endif %}
-                            <li><form method="post" action="/logout" class="logout-form">
+                            <li><form method="post" action="/logout" class="logout-form">{# nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- not Django; the _csrf hidden field (csrf-sync) is inside this form #}
                                 <input type="hidden" name="_csrf" value="{{csrftoken}}" />
                                 <button type="submit" class="btn btn-link logout-link"><i class="fa fa-power-off"></i> Log Out</button>
                             </form>

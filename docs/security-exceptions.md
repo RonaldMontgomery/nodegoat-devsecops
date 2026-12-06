@@ -67,6 +67,24 @@ Each exclusion is backed by a test of the real control.
 | `python.django.security.django-no-csrf-token` | Looks for Django's `{% csrf_token %}`, which Nunjucks does not have; the forms carry the `_csrf` field | Smoke test: forged POSTs without or with a wrong token get 403 |
 | `express-check-csurf-middleware-usage` | Only recognises the `csurf` and `csrf` packages; protection is `csrf-sync` (`app/csrf.js`), which replaced the archived `csurf` | `test/ci/csrf.test.js`; smoke test: forged POSTs (including logout) get 403 |
 
+## EX-04: reposcan findings accepted or suppressed (2026-12-06)
+
+A whole-repository scan with reposcan (TruffleHog, Semgrep `p/default`, Checkov, zizmor,
+Trivy) reported 70 findings on 2026-12-06. The workflow, configuration and Kubernetes
+findings were fixed in the same PR (persist-credentials, registry login through `env`,
+secrets from `*_FILE`, NetworkPolicy, probes, MongoDB UID, `HEALTHCHECK`); the database
+password was also removed from the startup log. What remains is listed here.
+
+| Finding | Where | Decision | Why |
+|---|---|---|---|
+| Semgrep `django-no-csrf-token` (5) | `app/views/*.html` forms | Suppressed inline (`nosemgrep` with the rule id) | Not Django. Every form carries the `_csrf` field checked by csrf-sync; the smoke test posts without it and expects 403 |
+| Semgrep `express-check-csurf-middleware-usage` | `server.js` | Suppressed inline | CSRF is csrf-sync (`app/csrf.js`); csurf is archived |
+| Semgrep cookie `no-domain`, `no-expires` | `server.js` session | Suppressed inline; already excluded in `sast.yml` | Host-only cookie is stricter than any Domain; idle expiry is `maxAge` (30 min) |
+| TruffleHog "MongoDB" (3, all unverified) | `scripts/check-image-pins.sh` comment, `docs/kubernetes.md`, older commits | `trufflehog:ignore` on the current lines; history kept | Placeholders and a URI built from `$AppPw`. No credential was ever committed (full-history grep, 2026-12-06); rewriting history would break signed releases' provenance |
+| Unverified Action creators (3) | `gitleaks/gitleaks-action`, `open-policy-agent/setup-opa` (2) | Accepted | Pinned to full commit SHAs, enforced by the *Enforce Action SHA Pins* required check; Dependabot proposes updates. Review: replace with checksum-verified binaries, as done for Conftest |
+| Checkov `CKV_K8S_35` | `k8s/deployment.yaml`, `k8s/seed-job.yaml` | **Temporary**, until the k8s digest moves past release-209.1 | That image predates `*_FILE` support; the manifests switch to mounted files in the PR that updates the digest |
+| Checkov, all checks | `k8s/tests/`, `k8s/deployment-invalid.yaml` | Skipped by `.checkov.yaml` | Deliberately non-compliant fixtures; the admission and Conftest tests require them to be rejected |
+
 ## Secret scanning (Gitleaks) inline allowances
 
 | Location | Rule | Why it is not a secret | Scope |
