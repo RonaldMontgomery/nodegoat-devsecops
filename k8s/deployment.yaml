@@ -71,6 +71,15 @@ spec:
               scheme: HTTPS
             initialDelaySeconds: 5
             periodSeconds: 10
+          # Restart the container if it stops answering (Checkov CKV_K8S_8).
+          livenessProbe:
+            httpGet:
+              path: /login
+              port: https
+              scheme: HTTPS
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            failureThreshold: 3
           volumeMounts:
             - name: tmp
               mountPath: /tmp

@@ -24,9 +24,12 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
-        runAsUser: 999
-        runAsGroup: 999
-        fsGroup: 999
+        # UID/GID above 10000 so they cannot collide with a host account (Checkov
+        # CKV_K8S_40). Every writable path is an emptyDir owned through fsGroup, and the
+        # image sets HOME=/data/db, so the image's own UID 999 is not needed.
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -35,29 +38,21 @@ spec:
           imagePullPolicy: IfNotPresent
           # Cap the WiredTiger cache so mongod stays inside the 512Mi memory limit.
           args: ["--wiredTigerCacheSizeGB", "0.25", "--noscripting"]
+          # Credentials come from the nodegoat-mongo Secret mounted as files, not as
+          # environment variables (Checkov CKV_K8S_35). The official image reads
+          # MONGO_INITDB_ROOT_*_FILE itself; mongo-init/create-app-user.js reads
+          # MONGO_APP_*_FILE.
           env:
             - name: MONGO_INITDB_DATABASE
               value: nodegoat
-            - name: MONGO_INITDB_ROOT_USERNAME
-              valueFrom:
-                secretKeyRef:
-                  name: nodegoat-mongo
-                  key: root-username
-            - name: MONGO_INITDB_ROOT_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: nodegoat-mongo
-                  key: root-password
-            - name: MONGO_APP_USERNAME
-              valueFrom:
-                secretKeyRef:
-                  name: nodegoat-mongo
-                  key: app-username
-            - name: MONGO_APP_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: nodegoat-mongo
-                  key: app-password
+            - name: MONGO_INITDB_ROOT_USERNAME_FILE
+              value: /run/secrets/mongo/root-username
+            - name: MONGO_INITDB_ROOT_PASSWORD_FILE
+              value: /run/secrets/mongo/root-password
+            - name: MONGO_APP_USERNAME_FILE
+              value: /run/secrets/mongo/app-username
+            - name: MONGO_APP_PASSWORD_FILE
+              value: /run/secrets/mongo/app-password
           ports:
             - name: mongo
               containerPort: 27017
@@ -67,6 +62,19 @@ spec:
             capabilities:
               drop:
                 - ALL
+          # TCP checks: a mongosh ping would need credentials. Initialisation runs a
+          # temporary mongod without networking first, so liveness allows a long start.
+          readinessProbe:
+            tcpSocket:
+              port: mongo
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: mongo
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            failureThreshold: 3
           resources:
             requests:
               cpu: "100m"
@@ -84,6 +92,9 @@ spec:
             - name: init
               mountPath: /docker-entrypoint-initdb.d
               readOnly: true
+            - name: credentials
+              mountPath: /run/secrets/mongo
+              readOnly: true
       volumes:
         - name: data
           emptyDir: {}
@@ -94,6 +105,10 @@ spec:
         - name: init
           configMap:
             name: mongo-init
+        - name: credentials
+          secret:
+            secretName: nodegoat-mongo
+            defaultMode: 0440   # owner root, group = fsGroup 10001
 ---
 apiVersion: v1
 kind: Service
