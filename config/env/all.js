@@ -3,19 +3,36 @@
 // default app configuration
 //
 // Secrets are never stored in source control (Lab 2 / threat T4).
-// SESSION_SECRET and CRYPTO_KEY are supplied at runtime from the environment:
+// SESSION_SECRET and CRYPTO_KEY are supplied at runtime from the environment (or, in
+// Kubernetes, from files named by SESSION_SECRET_FILE and CRYPTO_KEY_FILE):
 //   - local: an ignored .env file (see .env.example)
 //   - CI: generated per run, never stored
 //   - cloud: AWS Secrets Manager, injected by the host at startup (planned)
 // In production a missing secret stops startup instead of falling back to a default.
 const crypto = require("crypto");
+const fs = require("fs");
 const path = require("path");
 
+// A value comes from the variable itself or, when <NAME>_FILE is set, from that file
+// (Kubernetes mounts Secrets as files: Checkov CKV_K8S_35). The file wins; one trailing
+// newline is dropped. An unreadable file stops startup rather than falling back.
+function fromEnvOrFile(name) {
+    const file = process.env[`${name}_FILE`];
+    if (!file) {
+        return process.env[name];
+    }
+    try {
+        return fs.readFileSync(file, "utf8").replace(/\r?\n$/, "");
+    } catch (err) {
+        throw new Error(`Cannot read ${name}_FILE (${file}): ${err.code || err.message}`);
+    }
+}
+
 const port = process.env.PORT || 4000;
-let db = process.env.MONGODB_URI || "mongodb://localhost:27017/nodegoat";
+let db = fromEnvOrFile("MONGODB_URI") || "mongodb://localhost:27017/nodegoat";
 
 function requiredSecret(name) {
-    const value = process.env[name];
+    const value = fromEnvOrFile(name);
     if (value) {
         return value;
     }
