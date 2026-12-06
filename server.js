@@ -11,7 +11,7 @@ const { connect } = require("./app/data/mongo"); // MongoDB driver 7.x connectio
 const fs = require("fs");
 const https = require("https");
 const { renderMemo } = require("./app/markdown");
-const app = express(); // Web framework to handle routing requests
+const app = express(); // nosemgrep -- CSRF protection is csrf-sync (app/csrf.js), not csurf
 const routes = require("./app/routes");
 const {
     port,
@@ -99,7 +99,7 @@ connect(db, (err, db) => {
     // expiry is set with maxAge (express-session says not to set expires directly), and
     // no domain is set, which keeps the cookie host-only, stricter than any Domain value.
     // scripts/smoke-test.sh checks the real Set-Cookie header on every CI run.
-    app.use(session({
+    app.use(session({ // nosemgrep -- cookie domain and expires: reviewed in the comment above
         // genid: (req) => {
         //    return genuuid() // use UUIDs for session IDs
         //},

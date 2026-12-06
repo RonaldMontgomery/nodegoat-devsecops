@@ -12,7 +12,7 @@
 
             <div class="panel-body">
 
-                <form action="/memos" method="post" role="search">
+                <form action="/memos" method="post" role="search">{# nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- not Django; the _csrf hidden field (csrf-sync) is inside this form #}
                     <input type="hidden" name="_csrf" value="{{csrftoken}}" />
 
                     <div class="form-group">

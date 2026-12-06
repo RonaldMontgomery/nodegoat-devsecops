@@ -38,4 +38,10 @@ USER 65532
 
 EXPOSE 4000
 
+# Container health (Checkov CKV_DOCKER_2). The runtime image has no shell or curl, so
+# Node itself requests the login page over local HTTPS (the certificate is self-signed
+# or private, so it is not verified for this loopback check only).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "require('https').get({host:'127.0.0.1',port:process.env.PORT||4000,path:'/login',rejectUnauthorized:false},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+
 CMD ["server.js"]

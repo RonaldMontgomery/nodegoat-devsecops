@@ -130,11 +130,12 @@ $RootPw = New-Hex 24; $AppPw = New-Hex 24
 kubectl -n nodegoat create secret generic nodegoat-mongo `
   --from-literal=root-username=root --from-literal=root-password=$RootPw `
   --from-literal=app-username=nodegoat_app --from-literal=app-password=$AppPw
+$Uri = "mongodb://nodegoat_app:$AppPw@mongo.nodegoat.svc.cluster.local:27017/nodegoat"  # trufflehog:ignore (built from a variable)
 kubectl -n nodegoat create secret generic nodegoat-secrets `
-  --from-literal=MONGODB_URI="mongodb://nodegoat_app:$AppPw@mongo.nodegoat.svc.cluster.local:27017/nodegoat" `
+  --from-literal=MONGODB_URI=$Uri `
   --from-literal=SESSION_SECRET=$(New-Hex 32) --from-literal=CRYPTO_KEY=$(New-Hex 32)
 kubectl -n nodegoat create configmap mongo-init --from-file=mongo-init/
-Remove-Variable RootPw, AppPw
+Remove-Variable RootPw, AppPw, Uri
 ```
 
 TLS certificate (the one step that uses Git Bash, because the script needs openssl):
@@ -149,6 +150,7 @@ None of these values are committed; `artifacts/` is git-ignored.
 ### 6. Deploy
 
 ```powershell
+kubectl apply -f k8s/network-policy.yaml   # default-deny ingress; only app and seed reach MongoDB
 kubectl apply -f k8s/mongo.yaml
 kubectl -n nodegoat rollout status deploy/mongo --timeout=180s
 kubectl apply -f k8s/seed-job.yaml

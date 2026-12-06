@@ -1,0 +1,8 @@
+# Read by Checkov when it runs from the repository root (CI runs it with -w /repo and
+# --directory infra; reposcan runs checkov -d on the whole repository).
+# These manifests are wrong on purpose: Kyverno, Pod Security and Conftest must reject
+# them (docs/kubernetes.md section 7; iac-policy.yml "known-bad manifests" step).
+# Scanning them only re-reports the faults they were written to contain.
+skip-path:
+  - k8s/tests
+  - k8s/deployment-invalid\.yaml
