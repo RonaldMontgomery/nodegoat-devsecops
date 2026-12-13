@@ -552,8 +552,12 @@ jobs:
           if [ "$status" = "Online" ]; then
             echo "online=true" >> "$GITHUB_OUTPUT"
           else
+            # Fail, not warn: a green "Deploy to EC2" must mean the digest is running on
+            # the host. Until 2026-12-13 this only warned, so a stopped instance gave a
+            # green deploy job with nothing deployed (same class as threat T12; found by review, never triggered: release-256.1 and 267.1 both logged DEPLOYED).
             echo "online=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Host ${INSTANCE_ID} is not online (${status}); ${DIGEST} was signed and verified but not deployed. Start the instance and re-run this job."
+            echo "::error::Host ${INSTANCE_ID} is not online (${status}); ${DIGEST} was signed and verified but NOT deployed. Start the instance and re-run this job."
+            exit 1
           fi
 
       - name: Deploy the verified digest through SSM
