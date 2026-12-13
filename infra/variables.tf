@@ -44,3 +44,9 @@ variable "github_deploy_subject" {
   type        = string
   default     = "repo:RonaldMontgomery@25271540/nodegoat-devsecops@1450775371:environment:production"
 }
+
+variable "github_plan_subject" {
+  description = "OIDC subject allowed to assume the read-only plan role: this repository's infra-plan environment (main only)."
+  type        = string
+  default     = "repo:RonaldMontgomery@25271540/nodegoat-devsecops@1450775371:environment:infra-plan"
+}

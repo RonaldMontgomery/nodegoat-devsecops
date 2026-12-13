@@ -104,8 +104,12 @@ jobs:
     name: Terraform plan + OPA evaluation
     needs: static
     # Cloud credentials only on main (midterm T1); PR jobs receive none.
-    # Skipped until the AWS_PLAN_ROLE_ARN repository variable exists.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_PLAN_ROLE_ARN != ''
+    # Until 2026-12-13 this job was skipped whenever AWS_PLAN_ROLE_ARN was unset, and it
+    # was unset, so it never ran (threat T12, case 12). It now always runs on main and
+    # fails if the role is not configured. The infra-plan environment allows main only,
+    # and is the OIDC subject the plan role trusts (infra/plan.tf).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: infra-plan
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -125,6 +129,16 @@ jobs:
           terraform_version: "~1.13"
           terraform_wrapper: false
 
+      - name: Plan role configured
+        shell: bash
+        env:
+          AWS_PLAN_ROLE_ARN: ${{ vars.AWS_PLAN_ROLE_ARN }}
+        run: |
+          if [ -z "$AWS_PLAN_ROLE_ARN" ]; then
+            echo "::error::AWS_PLAN_ROLE_ARN is not set, so the plan cannot be evaluated against the OPA policies. Set it to the github_plan_role_arn Terraform output."
+            exit 1
+          fi
+
       - name: Configure AWS credentials via OIDC (read-only plan role)
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
@@ -133,7 +147,7 @@ jobs:
 
       - name: Terraform plan
         run: |
-          terraform -chdir=infra init -input=false
+          terraform -chdir=infra init -input=false -backend-config=backend.hcl
           terraform -chdir=infra plan -input=false -lock=false -out=tfplan
           terraform -chdir=infra show -json tfplan > tfplan.json
 
