@@ -1,6 +1,6 @@
 # Threat model and security requirements
 
-Ronald Montgomery | CAPS-CS.5023.01 | Final project | Final version, 2026-12-05; updated 2026-12-06 (reposcan)
+Ronald Montgomery | CAPS-CS.5023.01 | Final project | Final version, 2026-12-05; updated 2026-12-06 (reposcan) and 2026-12-13 (self-attack tests)
 
 This document carries the Midterm Checkpoint threat model (October 14, 2026) forward to what
 was built. For each threat it records the planned mitigation, what is implemented, the evidence
@@ -166,6 +166,7 @@ loss of audit evidence.
 | Dec 5 | ZAP rule scoped out | `OUTOFSCOPE` still left a 0-instance WARN; crawl not deterministic | Documented ignores; EX-03 residual risk |
 | Dec 5 | Kyverno policies "Ready" | v1.20 refused them; v1.19 could not see cosign v3 signatures | Pinned v1.19.2; `type: SigstoreBundle` (it failed closed) |
 | Dec 6 | Test "startup config log never prints secret values" green; CI logs showed `***` | The test never used a URI with a password; the app printed the MongoDB password on every start, and GitHub's masking hid it | URI password masked; red-then-green test with a real password-bearing URI; independent reposcan of the whole repository |
+| Dec 13 | "Gitleaks pre-commit hook" listed as a control in the README, threat model and report | Never installed in the working clone (Git does not copy hooks); a fake token was committed locally without complaint. Found by the Week 16 self-attack test; CI (Gitleaks and Semgrep) still blocked the PR | `pre-commit install`; `prepare` script installs the hook on every `npm install` / `npm ci` |
 
 - **Method:** every control is written red first (the exploit test, policy test or gate must be seen failing for a real reason before the fix or rule is accepted). Since Dec 6, an independent whole-repository scan with different tools (reposcan) is part of the review.
 
