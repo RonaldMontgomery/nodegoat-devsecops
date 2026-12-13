@@ -13,6 +13,11 @@ output "github_deploy_role_arn" {
   value       = aws_iam_role.github_deploy.arn
 }
 
+output "github_plan_role_arn" {
+  description = "Set as the AWS_PLAN_ROLE_ARN repository variable (read-only plan job on main)."
+  value       = aws_iam_role.github_plan.arn
+}
+
 output "deploy_document" {
   description = "SSM document the pipeline sends."
   value       = aws_ssm_document.deploy.name

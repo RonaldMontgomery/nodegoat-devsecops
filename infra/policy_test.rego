@@ -29,3 +29,10 @@ test_blank_tag_denied_on_update if {
 test_delete_ignored if {
 	count(s3.deny) == 0 with input as plan(["delete"], null)
 }
+
+# A plan with no changes still describes the real bucket (change.after holds its current
+# values). The policy must check it too, so the plan job on main verifies the deployed
+# configuration on every run, not only resources that are about to change.
+test_unchanged_bucket_without_tag_denied if {
+	count(s3.deny) == 1 with input as plan(["no-op"], {"tags": {}, "tags_all": {}})
+}

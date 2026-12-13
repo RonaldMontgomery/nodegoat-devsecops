@@ -13,7 +13,9 @@ changed(type) := [rc |
 	some rc in input.resource_changes
 	rc.type == type
 	some action in rc.change.actions
-	action in {"create", "update"}
+	# no-op entries describe resources as they are deployed now, so the deployed
+	# configuration is checked on every plan, not only resources about to change.
+	action in {"create", "update", "no-op"}
 ]
 
 deny contains msg if {

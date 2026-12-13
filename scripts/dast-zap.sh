@@ -18,6 +18,7 @@ OUT="${DAST_OUT:-${TMP}/dast}"
 mkdir -p "$WRK" "$OUT"
 chmod 0777 "$WRK" # the ZAP image runs as its own non-root user
 cp .zap/rules.tsv "$WRK/rules.tsv"
+cp .zap/hooks.py "$WRK/hooks.py"
 
 bash scripts/dev-cert.sh "$TMP/dast-tls" > /dev/null
 export TLS_KEY_FILE="$TMP/dast-tls/tls.key" TLS_CERT_FILE="$TMP/dast-tls/tls.crt"
@@ -55,6 +56,7 @@ docker run --rm --network host -v "${WRK}:/zap/wrk:rw" \
   "$ZAP_IMAGE" zap-baseline.py \
     -t "${BASE}/dashboard" \
     -c rules.tsv \
+    --hook=/zap/wrk/hooks.py \
     -r zap-report.html -J zap-report.json -w zap-report.md \
     -m 2 \
     -z "-config spider.processform=false -config spider.postform=false"
@@ -67,10 +69,17 @@ if [ -f "$WRK/zap-report.md" ]; then
   echo "::group::ZAP alert details"; cat "$WRK/zap-report.md"; echo "::endgroup::"
 fi
 
-# Proof the scan ran logged in: the session must still open the dashboard afterwards
-# (spidering never submits forms, so it cannot log itself out).
+# Informational, not a gate: whether the session still opens the dashboard after the
+# scan (200 = still logged in, 302 = session lost during the scan, so later pages were
+# crawled logged out). It does not fail the job; a lost session means less coverage,
+# recorded as residual risk in EX-03. The spider is kept away from /logout by
+# .zap/hooks.py and never submits forms (spider.processform/postform = false).
 after="$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "sessionId=${sid}" "${BASE}/dashboard")"
-echo "Session after scan: GET /dashboard -> ${after}"
+if [ "$after" = "200" ]; then
+  echo "Session check after scan (informational): GET /dashboard -> 200, still logged in"
+else
+  echo "::warning::Session check after scan (informational): GET /dashboard -> ${after}; the session was lost during the scan, so coverage of logged-in pages may be partial (EX-03)"
+fi
 if [ -f "$WRK/zap-report.json" ]; then
   echo "URLs with alerts: $(jq '[.site[].alerts[].instances[].uri] | unique | length' "$WRK/zap-report.json")"
 fi

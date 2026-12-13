@@ -73,6 +73,7 @@ Then in GitHub, **Settings → Secrets and variables → Actions → Variables**
 | Variable | Value |
 |---|---|
 | `AWS_DEPLOY_ROLE_ARN` | `terraform output -raw github_deploy_role_arn` |
+| `AWS_PLAN_ROLE_ARN` | `terraform output -raw github_plan_role_arn` (environment `infra-plan`, deployment branch `main` only) |
 | `DEPLOY_INSTANCE_ID` | `terraform output -raw app_instance_id` |
 
 and **Settings → Environments → production → Deployment branches and tags → Selected: `main`**.

@@ -22,6 +22,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "cross-env PORT=5000 node --watch server.js",
+    "prepare": "node scripts/install-hooks.js",
     "test": "npm run test:unit",
     "test:unit": "node --test test/ci/*.test.js",
     "lint": "eslint .",
