@@ -194,7 +194,7 @@ Each fix has a regression check that runs in CI (unit tests and [scripts/smoke-t
 cp .env.example .env        # fill in SESSION_SECRET, CRYPTO_KEY and the MONGO_* values (see the comments in the file)
 scripts/dev-cert.sh         # throwaway self-signed TLS certificate in artifacts/cert (git-ignored)
 docker compose up --build   # https://localhost:4000, accept the self-signed certificate warning (seed users: see docs/NODEGOAT-UPSTREAM-README.md)
-pre-commit install          # Gitleaks hook
+pre-commit install          # Gitleaks hook (also run by `npm install` via the prepare script; Git does not copy hooks on clone)
 ```
 
 ## Repository settings
