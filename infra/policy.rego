@@ -1,5 +1,5 @@
 # Lab 7 custom policy, evaluated against `terraform show -json tfplan`.
-# Every S3 bucket create or update must carry a nonempty Project tag,
+# Every S3 bucket created, updated or left unchanged must carry a nonempty Project tag,
 # set directly or inherited from provider default_tags (tags_all).
 package terraform.s3
 
@@ -9,7 +9,9 @@ bucket_changes contains rc if {
 	some rc in input.resource_changes
 	rc.type == "aws_s3_bucket"
 	some action in rc.change.actions
-	action in {"create", "update"}
+	# no-op entries describe resources as they are deployed now, so the deployed
+	# configuration is checked on every plan, not only resources about to change.
+	action in {"create", "update", "no-op"}
 }
 
 tag_value(after, field) := value if {
