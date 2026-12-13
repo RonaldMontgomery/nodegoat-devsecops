@@ -80,3 +80,14 @@ test_delete_ignored if {
 		"change": {"actions": ["delete"], "after": null},
 	}]}
 }
+
+# Unchanged resources are checked too: an instance already running without IMDSv2 must
+# fail the plan job even when nothing about it is changing.
+test_unchanged_instance_without_imdsv2_denied if {
+	after := object.union(good_instance, {"metadata_options": [{"http_tokens": "optional", "http_put_response_hop_limit": 1}]})
+	count(ec2.deny) == 1 with input as {"resource_changes": [{
+		"address": "aws_instance.app",
+		"type": "aws_instance",
+		"change": {"actions": ["no-op"], "after": after},
+	}]}
+}
