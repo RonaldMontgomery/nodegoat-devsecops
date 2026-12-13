@@ -209,6 +209,8 @@ pre-commit install          # Gitleaks hook
 - [evidence/policy-tests-local.txt](evidence/policy-tests-local.txt): OPA and Conftest unit tests, the hardened manifests passing, and the upstream compose file and invalid deployment being rejected (run locally with OPA 1.10.1 / Conftest 0.62.0)
 - GitHub Releases (`release-<run>.<attempt>`): signed SBOM, provenance and verification output for each published image
 - GitHub Actions run history for everything else
+- [docs/threat-model.md](docs/threat-model.md): STRIDE threat model T1–T12, trust boundaries, security requirements SR-1 to SR-11, evidence and residual risk
+- [docs/postmortem-2026-12-06-db-password-in-log.md](docs/postmortem-2026-12-06-db-password-in-log.md): blameless postmortem for the MongoDB password found in the startup log (fixed in #53)
 
 ## AI use disclosure
 
