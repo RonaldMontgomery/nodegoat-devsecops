@@ -1,6 +1,6 @@
 # Threat model and security requirements
 
-Ronald Montgomery | CAPS-CS.5023.01 | Final project | Final version, 2026-12-05; updated 2026-12-06 (reposcan) and 2026-12-13 (self-attack tests)
+Ronald Montgomery | CAPS-CS.5023.01 | Final project | Final version, 2026-12-05; updated 2026-12-06 (reposcan), 2026-12-13 (self-attack tests) and 2026-12-15 (T4 status)
 
 This document carries the Midterm Checkpoint threat model (October 14, 2026) forward to what
 was built. For each threat it records the planned mitigation, what is implemented, the evidence
@@ -75,7 +75,7 @@ loss of audit evidence.
 | T1 | Another repository or branch assumes the deployment role | Spoofing | High | **Mitigated** |
 | T2 | A workflow change disables checks or runs a compromised action | Tampering | High | **Mitigated** |
 | T3 | An image changes after it passed scanning | Tampering | High | **Mitigated** |
-| T4 | A real credential is committed, copied into the image or written to logs | Information disclosure | High | **Mitigated** |
+| T4 | A real credential is committed, copied into the image or written to logs | Information disclosure | High | **Mitigated**; password rotation open |
 | T5 | An application flaw exposes another user's records | Information disclosure | High | **Mitigated** |
 | T6 | A scan or expensive request exhausts resources | Denial of service | Medium | **Mitigated** (single host accepted) |
 | T7 | An exploit gains host privileges or escapes a workload | Elevation of privilege | Critical | **Mitigated** |
@@ -104,7 +104,7 @@ loss of audit evidence.
 - **Evidence:** host log for release-232.1 (Dec 5): `Signature verified: signed by container-security.yml on main`, `Provenance verified: built by container-security.yml on main from commit 0b35d0e…`, `DEPLOYED …@sha256:7ef05133…`. Negative tests: an unsigned digest refused on the host (`no signatures found`); on kind, an unsigned artifact from our own repository refused (`sigstore bundle verification failed: no matching signatures found`) while the signed image was admitted.
 - **Residual:** provenance is not checked at Kubernetes admission (signature only). GHCR instead of the planned ECR.
 
-### T4: Source, build files and logs (Information disclosure, High) **Mitigated**
+### T4: Source, build files and logs (Information disclosure, High) **Mitigated; password rotation open**
 - **Planned:** Gitleaks locally and in CI; secrets from Secrets Manager at startup; keep them out of images and logs.
 - **Implemented:** Gitleaks pre-commit hook and the Secret Scan workflow; custom Semgrep rule blocking hard-coded session/crypto secrets, with tested positive and negative cases; the app refuses to start without `SESSION_SECRET` and `CRYPTO_KEY`; the config dump redacts secrets **and, since Dec 6, the password inside `MONGODB_URI`**. In AWS the secrets were generated straight into Secrets Manager; the host role reads only `nodegoat/*`; the deploy script writes them to tmpfs (`/run/nodegoat`). Pull-request jobs receive no secrets. On kind, secrets are generated with the OS random generator and never printed or committed; MongoDB credentials are mounted as files, and the app reads `*_FILE` too.
 - **Finding (Dec 6):** the startup config log printed the MongoDB app account's password inside `MONGODB_URI` on every start from #39 (Nov 28). Found while fixing reposcan's CKV_K8S_35; a red unit test proved it; GitHub's log masking had hidden it in CI. A full-history scan (TruffleHog via reposcan) found **0 verified secrets**. See the postmortem.
