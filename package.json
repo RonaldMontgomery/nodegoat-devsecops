@@ -9,7 +9,7 @@
     "csrf-sync": "^4.2.1",
     "express": "^4.21.2",
     "express-session": "^1.19.0",
-    "helmet": "^8.3.0",
+    "helmet": "^9.0.0",
     "marked": "^18.3.0",
     "mongodb": "^7.9.1",
     "nunjucks": "^3.2.4",
