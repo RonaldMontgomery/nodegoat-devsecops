@@ -16,7 +16,7 @@ name: nodegoat
 
 services:
   mongo:
-    image: mongo:8.0@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01
+    image: mongo:8.3@sha256:34be06c7f5c32c92e765027e9a06b6dd7765906e724a809e3e988155695bf236
     # Cap the WiredTiger cache so mongod stays inside the 512M memory limit
     # (by default it sizes the cache from the host's RAM, not the container's).
     # --noscripting: no server-side JavaScript ($where, mapReduce), the A1 injection vector.
